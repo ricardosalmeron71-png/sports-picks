@@ -105,9 +105,10 @@ async function toEvent(e: Any): Promise<NEvent | null> {
     season_type: null,
     week: null,
     broadcasts: e.strTVStation ? [e.strTVStation] : [],
+    description: e.strDescriptionEN ? String(e.strDescriptionEN).trim().slice(0, 600) : null,
     competitions: [{
       external_id: String(e.idEvent),
-      label: e.strDescriptionEN ? String(e.strDescriptionEN).slice(0, 60) : null,
+      label: null,
       starts_at: startsAt,
       status,
       status_detail: e.strStatus ?? null,

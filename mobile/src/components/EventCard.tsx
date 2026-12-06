@@ -104,22 +104,49 @@ function Podium({ c }: { c: Competition }) {
   );
 }
 
+/** Una pelea de la cartelera en una línea: A vs B · estado/resultado */
+function FightLine({ f }: { f: Competition }) {
+  const [a, b] = f.competitors ?? [];
+  const name = (k?: Competitor) => k?.athletes?.short_name ?? k?.athletes?.display_name ?? "—";
+  const style = (k?: Competitor) => [st.fightName, f.status === "final" && k?.is_winner === false && { color: colors.textMuted }, f.status === "final" && k?.is_winner && { color: colors.win }];
+  return (
+    <View style={st.fightLine}>
+      <Text style={[style(a), { textAlign: "right" }]} numberOfLines={1}>{f.status === "final" && a?.is_winner ? "✓ " : ""}{name(a)}</Text>
+      <Text style={st.fightVs}>vs</Text>
+      <Text style={style(b)} numberOfLines={1}>{name(b)}{f.status === "final" && b?.is_winner ? " ✓" : ""}</Text>
+      <Text style={[st.fightMeta, f.status === "live" && { color: colors.live, fontWeight: "900" }]} numberOfLines={1}>
+        {f.status === "live" ? "EN VIVO" : f.status === "final" ? `${f.result_method?.replace("Decision - ", "Dec. ") ?? "Final"}${f.result_round ? ` R${f.result_round}` : ""}` : f.label ?? fmtTime(f.starts_at)}
+      </Text>
+    </View>
+  );
+}
+
 export function EventCard({ event, compact }: { event: SportEvent; compact?: boolean }) {
   const kind = event.leagues?.kind ?? (event.league_id === "f1" ? "racing" : ["ufc", "boxing"].includes(event.league_id) ? "combat" : "team");
   const c = mainCompetition(event);
   const color = leagueColor[event.league_id] ?? colors.primary;
   const venue = event.venues;
+  const anyLive = !!event.competitions?.some((x) => x.status === "live");
+
+  // Combate: la pelea en curso va destacada; si no hay, la estelar. Debajo, el resto de la cartelera.
+  const fights = kind === "combat"
+    ? [...(event.competitions ?? [])].filter((f) => f.status !== "canceled" && (f.competitors?.length ?? 0) === 2).sort((a, b) => b.order_index - a.order_index)
+    : [];
+  const liveFight = fights.find((f) => f.status === "live");
+  const featured = kind === "combat" ? liveFight ?? c : c;
+  const others = fights.filter((f) => f.id !== featured?.id);
+  const shown = compact ? [] : others.slice(0, 4);
 
   return (
-    <Card onPress={() => router.push(`/event/${event.id}`)} style={[{ marginHorizontal: 16, marginBottom: 12, borderLeftWidth: 3, borderLeftColor: color }, c?.status === "live" && { borderColor: colors.live }]}>
+    <Card onPress={() => router.push(`/event/${event.id}`)} style={[{ marginHorizontal: 16, marginBottom: 12, borderLeftWidth: 3, borderLeftColor: color }, anyLive && { borderColor: colors.live }]}>
       <View style={st.header}>
         <View style={{ flex: 1 }}>
           <Text style={st.league}>{leagueEmoji[event.league_id]} {event.leagues?.short_name ?? event.league_id.toUpperCase()}
-            {event.week ? ` · Semana ${event.week}` : ""}{kind === "combat" && event.competitions ? ` · ${event.competitions.length} peleas` : ""}
+            {event.week ? ` · Semana ${event.week}` : ""}{kind === "combat" && fights.length ? ` · ${fights.length} peleas` : ""}
           </Text>
           {kind !== "team" ? <Text style={st.eventName} numberOfLines={2}>{event.name}</Text> : null}
         </View>
-        <StatusLine c={kind === "combat" ? event.competitions?.find((x) => x.status === "live") ?? c : c} startsAt={c?.starts_at ?? event.starts_at} />
+        <StatusLine c={featured} startsAt={featured?.starts_at ?? event.starts_at} />
       </View>
 
       {kind === "team" && c ? (
@@ -131,7 +158,20 @@ export function EventCard({ event, compact }: { event: SportEvent; compact?: boo
           ) : null}
         </View>
       ) : null}
-      {kind === "combat" && c ? <FaceOff c={c} /> : null}
+      {kind === "combat" && featured ? (
+        <>
+          {liveFight && liveFight.id !== c?.id ? <Text style={st.nowFighting}>🔴 Pelea en curso</Text> : null}
+          <FaceOff c={featured} />
+          {shown.length ? (
+            <View style={st.fightList}>
+              {shown.map((f) => <FightLine key={f.id} f={f} />)}
+              {others.length > shown.length ? (
+                <Text style={st.more}>+{others.length - shown.length} peleas más · toca para ver la cartelera completa</Text>
+              ) : null}
+            </View>
+          ) : null}
+        </>
+      ) : null}
       {kind === "racing" && c ? (
         <>
           <Text style={[st.record, { marginTop: 6 }]}>Sesión: {c.label ?? "—"}</Text>
@@ -174,6 +214,13 @@ const st = StyleSheet.create({
   title: { color: colors.gold, fontSize: 10, fontWeight: "800" },
   method: { color: colors.primary, fontSize: 10, fontWeight: "800", marginTop: 2 },
   winBadge: { position: "absolute", bottom: -4, alignSelf: "center", backgroundColor: colors.win, borderRadius: 6, paddingHorizontal: 5 },
+  nowFighting: { color: colors.live, fontWeight: "900", fontSize: 12, marginTop: 8 },
+  fightList: { marginTop: 12, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, gap: 6 },
+  fightLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+  fightName: { flex: 1, color: colors.text, fontWeight: "700", fontSize: 13 },
+  fightVs: { color: colors.textMuted, fontSize: 11, fontWeight: "800" },
+  fightMeta: { width: 92, textAlign: "right", color: colors.textDim, fontSize: 11 },
+  more: { color: colors.primary, fontSize: 12, fontWeight: "700", marginTop: 2 },
   podium: { flex: 1, alignItems: "center", gap: 4, borderWidth: 1, borderRadius: 12, paddingVertical: 8, backgroundColor: colors.cardAlt },
   footer: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   foot: { color: colors.textMuted, fontSize: 11 },

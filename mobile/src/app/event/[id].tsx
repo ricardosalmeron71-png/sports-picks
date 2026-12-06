@@ -9,7 +9,7 @@ import { FightStats } from "@/components/FightStats";
 import { PlaysFeed } from "@/components/PlaysFeed";
 import { Avatar, Button, Card, Chip, Dim, Empty, FormDots, LiveBadge, Loading, SectionTitle, StatusPill, TeamLogo } from "@/components/ui";
 import {
-  useConsensus, useEvent, useHeadToHead, useMyGroups, useOddsHistory, usePicksForEvent, useSavePicks, useTeamForm,
+  useConsensus, useEvent, useEventDescription, useHeadToHead, useMyGroups, useOddsHistory, usePicksForEvent, useSavePicks, useTeamForm,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { confirmAsync, showAlert } from "@/lib/dialog";
@@ -57,6 +57,7 @@ export default function EventScreen() {
 
 // ---------------------------------------------------------------------
 function Hero({ event, comp }: { event: SportEvent; comp?: Competition }) {
+  const { data: description } = useEventDescription(event.league_id === "boxing" ? event.id : undefined);
   const color = leagueColor[event.league_id] ?? colors.primary;
   const v = event.venues;
   const [a, b] = comp?.competitors ?? [];
@@ -86,6 +87,9 @@ function Hero({ event, comp }: { event: SportEvent; comp?: Competition }) {
         {v ? <Info icon="location" text={`${v.name}${v.city ? ` · ${v.city}` : ""}${v.state ? `, ${v.state}` : ""}${v.country ? ` · ${v.country}` : ""}`} /> : null}
         {v?.indoor !== null && v?.indoor !== undefined ? <Info icon={v.indoor ? "home" : "sunny"} text={v.indoor ? "Bajo techo" : "Al aire libre"} /> : null}
         {event.broadcasts?.length ? <Info icon="tv" text={event.broadcasts.join(", ")} /> : null}
+        {description ? (
+          <Text style={{ color: colors.textDim, fontSize: 13, lineHeight: 19, marginTop: 6 }}>📰 {description}</Text>
+        ) : null}
       </View>
     </View>
   );

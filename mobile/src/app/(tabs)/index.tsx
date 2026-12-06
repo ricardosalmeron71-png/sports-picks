@@ -29,11 +29,15 @@ export default function Home() {
   }, []);
   const upcoming = useEvents({ ...range, leagues: league ? [league] : undefined, status: ["scheduled", "live", "final", "delayed"] });
 
-  const liveList = (live.data ?? []).filter((e) => !league || e.league_id === league);
+  const isLiveNow = (e: SportEvent) => !!e.competitions?.some((c) => c.status === "live");
+  // Solo lo que se está jugando ahora mismo, lo más reciente primero
+  const liveList = (live.data ?? [])
+    .filter((e) => isLiveNow(e) && (!league || e.league_id === league))
+    .sort((a, b) => b.starts_at.localeCompare(a.starts_at));
   const sections = useMemo(() => {
     const groups = new Map<string, SportEvent[]>();
     for (const e of upcoming.data ?? []) {
-      if (e.status === "live") continue; // ya aparecen arriba
+      if (isLiveNow(e)) continue; // ya aparecen arriba
       if (e.status === "final" && dayKey(e.starts_at) !== dayKey(new Date())) continue;
       const k = dayKey(e.starts_at);
       groups.set(k, [...(groups.get(k) ?? []), e]);

@@ -96,6 +96,8 @@ export interface NEvent {
   season_type: number | null;
   week: number | null;
   broadcasts: string[];
+  /** texto libre del evento (box: descripción con la coestelar) */
+  description?: string | null;
   competitions: NCompetition[];
 }
 

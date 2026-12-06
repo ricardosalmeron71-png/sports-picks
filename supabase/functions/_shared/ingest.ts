@@ -161,6 +161,7 @@ export async function ingestEvents(db: DB, league: LeagueConf, events: NEvent[],
     season_type: e.season_type,
     week: e.week,
     broadcasts: e.broadcasts,
+    ...(e.description !== undefined ? { description: e.description } : {}),
   }));
   const exEvents = await selectIn(db, "events", "id, external_id, name, short_name, starts_at, ends_at, venue_id, season_year, season_type, week, broadcasts, league_id, source", "external_id", eventRows.map((r) => r.external_id), (q) => q.eq("league_id", leagueId).eq("source", source));
   const exEvMap = new Map(exEvents.map((r) => [String(r.external_id), r]));

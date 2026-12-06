@@ -74,6 +74,20 @@ export function useEvent(id?: string) {
   });
 }
 
+/** Descripción del evento (box). Consulta aparte y tolerante: si la columna aún no existe, devuelve null. */
+export function useEventDescription(id?: string) {
+  return useQuery({
+    queryKey: ["event_description", id],
+    enabled: !!id,
+    staleTime: 3600_000,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("events").select("description").eq("id", id!).maybeSingle();
+      return error ? null : ((data as { description?: string | null } | null)?.description ?? null);
+    },
+  });
+}
+
 export function useOddsHistory(competitionId?: string) {
   return useQuery({
     queryKey: ["odds_history", competitionId],

@@ -127,6 +127,7 @@ export interface SportEvent {
   season_year: number | null;
   season_type: number | null;
   week: number | null;
+  description?: string | null;
   broadcasts: string[] | null;
   venues?: Venue | null;
   leagues?: League | null;

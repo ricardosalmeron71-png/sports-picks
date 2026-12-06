@@ -40,3 +40,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.athlete-profile]
 verify_jwt = true
+[functions.sync-ufc-rankings]
+verify_jwt = false

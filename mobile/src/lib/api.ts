@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabase";
 import type {
   AppNotification, Athlete, GameEvent, AthleteHistoryRow, Competition, Group, LeaderboardRow, League, LeagueId, Odds,
-  OddsHistory, PickType, Profile, SportEvent, Standing, Team, TeamFormRow, TimelineRow, UserPick,
+  OddsHistory, PickType, Profile, SportEvent, Standing, Team, TeamFormRow, TimelineRow, UfcChampion, UfcRanking, UfcReign, UserPick,
 } from "./types";
 
 // Los tipos inferidos por supabase-js desde el string de select no coinciden 1:1 con
@@ -205,6 +205,70 @@ export function useLeagueAthletes(leagueId?: LeagueId) {
         await supabase.from("athletes").select("*").eq("league_id", leagueId!).eq("active", true)
           .not("headshot_url", "is", null).order("updated_at", { ascending: false }).limit(300),
       ),
+  });
+}
+
+/** Buscador de peleadores/atletas por nombre (toda la liga, no solo los primeros 300). */
+export function useAthleteSearch(leagueId: LeagueId | undefined, q: string) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: ["athlete_search", leagueId, term],
+    enabled: !!leagueId && term.length >= 2,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const like = `%${term.replace(/[%_,()]/g, " ").replace(/\s+/g, "%")}%`;
+      return unwrap<Athlete[]>(
+        await supabase.from("athletes").select("*").eq("league_id", leagueId!)
+          .or(`display_name.ilike.${like},full_name.ilike.${like},nickname.ilike.${like}`)
+          .order("headshot_url", { ascending: true, nullsFirst: false }).limit(60),
+      );
+    },
+  });
+}
+
+const ATH_MINI = "athletes(id, display_name, headshot_url, record_summary)";
+
+/** Rankings UFC (libra por libra y por división). Fuente: Wikipedia, vía sync-ufc-rankings. */
+export function useUfcRankings() {
+  return useQuery({
+    queryKey: ["ufc_rankings"],
+    staleTime: 30 * 60_000,
+    retry: 1,
+    queryFn: async () =>
+      unwrap<UfcRanking[]>(await supabase.from("ufc_rankings").select(`*, ${ATH_MINI}`).order("list").order("pos")),
+  });
+}
+
+export function useUfcChampions() {
+  return useQuery({
+    queryKey: ["ufc_champions"],
+    staleTime: 30 * 60_000,
+    retry: 1,
+    queryFn: async () =>
+      unwrap<UfcChampion[]>(await supabase.from("ufc_champions").select(`*, ${ATH_MINI}`).order("sort_order")),
+  });
+}
+
+export function useUfcReigns() {
+  return useQuery({
+    queryKey: ["ufc_title_reigns"],
+    staleTime: 30 * 60_000,
+    retry: 1,
+    queryFn: async () =>
+      unwrap<UfcReign[]>(await supabase.from("ufc_title_reigns").select(`*, ${ATH_MINI}`).order("division_slug").order("seq")),
+  });
+}
+
+/** Títulos que ha tenido un peleador (para su ficha). */
+export function useAthleteTitles(athleteId?: string) {
+  return useQuery({
+    queryKey: ["athlete_titles", athleteId],
+    enabled: !!athleteId,
+    retry: 0,
+    queryFn: async () => {
+      const r = await supabase.from("ufc_title_reigns").select("*").eq("athlete_id", athleteId!).order("won_on");
+      return r.error ? [] : (r.data as UfcReign[]);
+    },
   });
 }
 

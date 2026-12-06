@@ -299,3 +299,60 @@ export interface GameEvent {
   occurred_at: string | null;
   teams?: { abbreviation: string | null; logo_url: string | null; display_name: string } | null;
 }
+
+type AthleteMini = Pick<Athlete, "id" | "display_name" | "headshot_url" | "record_summary">;
+
+export interface UfcRanking {
+  list: string;
+  pos: number;
+  list_name: string;
+  gender: "M" | "F";
+  rank: number;
+  is_champion: boolean;
+  is_interim: boolean;
+  fighter_name: string;
+  athlete_id: string | null;
+  country: string | null;
+  record: string | null;
+  trend: "up" | "down" | "steady" | "new" | null;
+  trend_delta: number | null;
+  weight_class: string | null;
+  note: string | null;
+  released_on: string | null;
+  athletes?: AthleteMini | null;
+}
+
+export interface UfcChampion {
+  division_slug: string;
+  division: string;
+  gender: "M" | "F";
+  sort_order: number;
+  champion_name: string;
+  athlete_id: string | null;
+  country: string | null;
+  since: string | null;
+  defenses: number;
+  athletes?: AthleteMini | null;
+}
+
+export interface UfcReign {
+  division_slug: string;
+  seq: number;
+  division: string;
+  gender: "M" | "F";
+  ordinal: number | null;
+  champion_name: string;
+  athlete_id: string | null;
+  country: string | null;
+  defeated: string | null;
+  is_interim: boolean;
+  event: string | null;
+  location: string | null;
+  won_on: string | null;
+  reign_days: number | null;
+  defenses: number;
+  defense_list: { opponent: string; event: string | null; date: string | null; note?: string }[];
+  is_current: boolean;
+  notes: string | null;
+  athletes?: AthleteMini | null;
+}

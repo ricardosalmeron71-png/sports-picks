@@ -5,8 +5,9 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Bars, Donut, TrendChart } from "@/components/Charts";
 import { EventCard } from "@/components/EventCard";
+import { divisionEs, fmtDay, fmtDuration } from "@/components/UfcData";
 import { Avatar, Card, Chip, Empty, Gradient, KPI, Loading, SectionTitle, TeamLogo } from "@/components/ui";
-import { useAthlete, useAthleteHistory, useFavorites, useToggleFavorite, useUpcomingFor } from "@/lib/api";
+import { useAthlete, useAthleteHistory, useAthleteTitles, useFavorites, useToggleFavorite, useUpcomingFor } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { colors, hex, leagueColor, series } from "@/lib/theme";
 import { fmtDate } from "@/lib/time";
@@ -72,6 +73,7 @@ export default function AthleteScreen() {
         ))}
       </View>
 
+      {a.league_id === "ufc" ? <TitleHistory athleteId={a.id} /> : null}
       {combat ? <CombatStats a={a} /> : null}
       {!combat && !racing ? <SeasonStats a={a} /> : null}
       {!combat && !racing ? <GameLogTrend a={a} /> : null}
@@ -226,3 +228,36 @@ const st = StyleSheet.create({
   bioItem: { alignItems: "center", backgroundColor: colors.card, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border },
   res: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 });
+
+/** Reinados de campeón UFC de este peleador (si los tiene). */
+function TitleHistory({ athleteId }: { athleteId: string }) {
+  const { data } = useAthleteTitles(athleteId);
+  if (!data?.length) return null;
+  return (
+    <>
+      <SectionTitle title="Campeonatos UFC" icon="trophy" />
+      <Card style={{ marginHorizontal: 16, marginBottom: 8, gap: 10 }}>
+        {data.map((r) => {
+          const days = r.is_current && r.won_on ? Math.floor((Date.now() - Date.parse(`${r.won_on}T00:00:00Z`)) / 86_400_000) : r.reign_days;
+          return (
+            <View key={`${r.division_slug}-${r.seq}`} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Ionicons name="trophy" size={18} color={r.is_current ? colors.gold : r.is_interim ? colors.textMuted : colors.silver} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.text, fontWeight: "800" }}>
+                  {divisionEs(r.division)}{r.is_interim ? " (interino)" : ""}{r.is_current ? "  · ACTUAL" : ""}
+                </Text>
+                <Text style={{ color: colors.textDim, fontSize: 12 }}>
+                  {fmtDay(r.won_on)}{r.event ? ` · ${r.event}` : ""}{r.defeated ? ` · vs ${r.defeated}` : ""}
+                </Text>
+              </View>
+              <View style={{ alignItems: "flex-end" }}>
+                <Text style={{ color: colors.text, fontWeight: "800", fontSize: 12 }}>{fmtDuration(days)}</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 11 }}>{r.defenses} defensas</Text>
+              </View>
+            </View>
+          );
+        })}
+      </Card>
+    </>
+  );
+}

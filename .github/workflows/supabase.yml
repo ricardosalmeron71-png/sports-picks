@@ -84,6 +84,7 @@ jobs:
               -d "{\"leagues\":[\"$lg\"],\"daysBack\":2,\"daysAhead\":45}" || true; echo
           done
           curl -sS --max-time 170 -X POST "https://$PROJECT_ID.supabase.co/functions/v1/sync-boxing" -H "x-cron-secret: $CRON_SECRET" || true; echo
+          curl -sS --max-time 170 -X POST "https://$PROJECT_ID.supabase.co/functions/v1/sync-ufc-rankings" -H "x-cron-secret: $CRON_SECRET" || true; echo
           curl -sS --max-time 170 -X POST "https://$PROJECT_ID.supabase.co/functions/v1/sync-odds" -H "x-cron-secret: $CRON_SECRET" || true; echo
 
   cargar-historial:

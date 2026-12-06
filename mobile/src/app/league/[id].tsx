@@ -1,11 +1,13 @@
 // Liga: calendario (próximos/resultados), clasificación, equipos o peleadores/pilotos
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Bars } from "@/components/Charts";
 import { EventCard } from "@/components/EventCard";
+import { UfcChampionsView, UfcHistoryView, UfcRankingsView } from "@/components/UfcData";
 import { Avatar, Card, Chip, Empty, Loading, SectionTitle, TeamLogo } from "@/components/ui";
-import { useEvents, useLeagueAthletes, useLeagues, useStandings, useTeams } from "@/lib/api";
+import { useAthleteSearch, useEvents, useLeagueAthletes, useLeagues, useStandings, useTeams } from "@/lib/api";
 import { colors, hex } from "@/lib/theme";
 import type { LeagueId, Standing } from "@/lib/types";
 
@@ -125,34 +127,82 @@ function TeamsGrid({ id }: { id: LeagueId }) {
   );
 }
 
+type RosterView = "all" | "rankings" | "champions" | "history";
+
 function AthletesGrid({ id }: { id: LeagueId }) {
   const { data, isLoading } = useLeagueAthletes(id);
   const [wc, setWc] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [view, setView] = useState<RosterView>("all");
+  const search = useAthleteSearch(id, q);
+  const searching = q.trim().length >= 2;
   const classes = [...new Set((data ?? []).map((a) => a.weight_class).filter(Boolean))] as string[];
-  const list = (data ?? []).filter((a) => !wc || a.weight_class === wc);
-  if (isLoading) return <Loading />;
+  const list = searching ? search.data ?? [] : (data ?? []).filter((a) => !wc || a.weight_class === wc);
+  const isUfc = id === "ufc";
+  const views: { key: RosterView; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+    { key: "all", label: "Peleadores", icon: "people" },
+    { key: "rankings", label: "Rankings", icon: "podium" },
+    { key: "champions", label: "Campeones", icon: "trophy" },
+    { key: "history", label: "Historia", icon: "time" },
+  ];
+
   return (
     <View style={{ flex: 1 }}>
-      {classes.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, paddingBottom: 10 }}>
-          <Chip label="Todas" active={!wc} onPress={() => setWc(null)} />
-          {classes.map((c) => <Chip key={c} label={c} active={wc === c} onPress={() => setWc(c)} />)}
-        </ScrollView>
+      {isUfc ? (
+        <View style={st.seg}>
+          {views.map((v) => (
+            <Pressable key={v.key} onPress={() => setView(v.key)} style={[st.segBtn, view === v.key && st.segOn]}>
+              <Ionicons name={v.icon} size={14} color={view === v.key ? colors.bg : colors.textDim} />
+              <Text style={[st.segText, view === v.key && { color: colors.bg }]}>{v.label}</Text>
+            </Pressable>
+          ))}
+        </View>
       ) : null}
-      <FlatList
-        data={list}
-        numColumns={3}
-        keyExtractor={(a) => a.id}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 40 }}
-        renderItem={({ item }) => (
-          <Pressable onPress={() => router.push(`/athlete/${item.id}`)} style={st.tile}>
-            <Avatar uri={item.headshot_url} name={item.display_name} size={64} />
-            <Text style={{ color: colors.text, fontWeight: "800", fontSize: 12, textAlign: "center" }} numberOfLines={2}>{item.display_name}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>{item.record_summary ?? item.weight_class ?? ""}</Text>
-          </Pressable>
-        )}
-        ListEmptyComponent={<Empty title="Sin atletas todavía" />}
-      />
+      {view === "rankings" ? <UfcRankingsView /> : view === "champions" ? <UfcChampionsView /> : view === "history" ? <UfcHistoryView /> : (
+        <>
+          <View style={st.searchBox}>
+            <Ionicons name="search" size={16} color={colors.textMuted} />
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder={id === "f1" ? "Buscar piloto…" : "Buscar peleador…"}
+              placeholderTextColor={colors.textMuted}
+              style={st.searchInput}
+              autoCorrect={false}
+              autoCapitalize="none"
+              returnKeyType="search"
+            />
+            {q ? (
+              <Pressable onPress={() => setQ("")} hitSlop={10}>
+                <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
+          {classes.length && !searching ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, paddingBottom: 10 }}>
+              <Chip label="Todas" active={!wc} onPress={() => setWc(null)} />
+              {classes.map((c) => <Chip key={c} label={c} active={wc === c} onPress={() => setWc(c)} />)}
+            </ScrollView>
+          ) : null}
+          {isLoading || (searching && search.isLoading) ? <Loading /> : (
+            <FlatList
+              data={list}
+              numColumns={3}
+              keyExtractor={(a) => a.id}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 40 }}
+              renderItem={({ item }) => (
+                <Pressable onPress={() => router.push(`/athlete/${item.id}`)} style={st.tile}>
+                  <Avatar uri={item.headshot_url} name={item.display_name} size={64} />
+                  <Text style={{ color: colors.text, fontWeight: "800", fontSize: 12, textAlign: "center" }} numberOfLines={2}>{item.display_name}</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 11 }} numberOfLines={1}>{item.record_summary ?? item.weight_class ?? ""}</Text>
+                </Pressable>
+              )}
+              ListEmptyComponent={<Empty icon="search" title={searching ? `Sin resultados para "${q.trim()}"` : "Sin atletas todavía"} />}
+            />
+          )}
+        </>
+      )}
     </View>
   );
 }
@@ -162,5 +212,11 @@ const st = StyleSheet.create({
   rank: { width: 26, color: colors.textDim, fontWeight: "800" },
   name: { flex: 1 },
   num: { width: 44, textAlign: "center", color: colors.textDim, fontSize: 12, fontVariant: ["tabular-nums"] },
+  seg: { flexDirection: "row", marginHorizontal: 16, marginBottom: 10, backgroundColor: colors.card, borderRadius: 12, padding: 3, borderWidth: 1, borderColor: colors.border },
+  segBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 8, borderRadius: 9 },
+  segOn: { backgroundColor: colors.primary },
+  segText: { color: colors.textDim, fontWeight: "800", fontSize: 12 },
+  searchBox: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 16, marginBottom: 10, paddingHorizontal: 12, height: 42, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  searchInput: { flex: 1, color: colors.text, fontSize: 15, height: "100%" },
   tile: { flex: 1 / 3, alignItems: "center", gap: 6, padding: 10, margin: 4, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
 });

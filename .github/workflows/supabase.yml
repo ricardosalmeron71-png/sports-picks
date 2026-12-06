@@ -56,9 +56,9 @@ jobs:
           args="CRON_SECRET=$CRON_SECRET"
           [ -n "$ODDS_API_KEY" ] && args="$args ODDS_API_KEY=$ODDS_API_KEY"
           [ -n "$THESPORTSDB_KEY" ] && args="$args THESPORTSDB_KEY=$THESPORTSDB_KEY"
-          supabase secrets set --project-ref "$PROJECT_ID" $args
+          supabase secrets set --yes --project-ref "$PROJECT_ID" $args
       - name: Desplegar Edge Functions
-        run: supabase functions deploy --project-ref "$PROJECT_ID" --use-api
+        run: supabase functions deploy --yes --project-ref "$PROJECT_ID" --use-api
 
   carga-inicial:
     if: github.event.inputs.accion == 'carga-inicial'
@@ -140,18 +140,18 @@ jobs:
       - name: Vincular proyecto
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase link --project-ref "$PROJECT_ID" -p "$SUPABASE_DB_PASSWORD"
+        run: supabase link --yes --project-ref "$PROJECT_ID" -p "$SUPABASE_DB_PASSWORD"
       - name: Marcar como aplicadas las migraciones que se corrieron a mano (1 a 6)
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
-          supabase migration repair --status applied \
+          supabase migration repair --yes --status applied \
             20261031000001 20261031000002 20261031000003 20261031000004 20261031000005 20261031000006 \
             -p "$SUPABASE_DB_PASSWORD" || true
       - name: Aplicar migraciones nuevas
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase db push -p "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --yes -p "$SUPABASE_DB_PASSWORD"
 
   probar:
     if: github.event.inputs.accion == 'probar'

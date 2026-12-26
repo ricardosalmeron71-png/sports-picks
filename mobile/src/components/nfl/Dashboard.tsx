@@ -6,6 +6,7 @@ import { KPI } from "@/components/ui";
 import type { NflGame, StandRow, TeamStats } from "@/lib/nfl";
 import { useNflSeasonGames, useNflStandings, useNflTeamStats } from "@/lib/nflQueries";
 import { colors, series } from "@/lib/theme";
+import { SuperBowlOdds } from "./Odds";
 import { Chips, DivergingBars, Logo, Panel, QueryState, RankBars, nflStyles } from "./common";
 
 interface Metric {
@@ -63,6 +64,8 @@ export function NflDashboard({ season, week, regularDone, onTeam }: { season: nu
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <SuperBowlOdds season={season} onTeam={onTeam} />
+      <View style={{ height: 12 }} />
       <QueryState loading={isLoading} empty={!done.length} emptyText="La temporada aún no tiene juegos terminados">
         <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 12, marginTop: 4 }}>
           <KPI label="Juegos jugados" value={done.length} sub={`hasta la semana ${weeks.at(-1)}`} />

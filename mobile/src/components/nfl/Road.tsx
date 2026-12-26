@@ -4,14 +4,15 @@ import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { HighlightsButton } from "@/components/Highlights";
 import { Gradient } from "@/components/ui";
-import { CLINCH_ES, type Conf, type NflGame, playoffPicture, ROUND_ES, type StandRow } from "@/lib/nfl";
-import { useNflPlayoffs, useNflSeasonGames, useNflStandings } from "@/lib/nflQueries";
+import { CLINCH_ES, type Conf, fmtProb, type NflGame, type TeamOdds, playoffPicture, ROUND_ES, type StandRow } from "@/lib/nfl";
+import { useNflOdds, useNflPlayoffs, useNflSeasonGames, useNflStandings } from "@/lib/nflQueries";
 import { NEXT_SUPER_BOWL, SUPER_BOWLS } from "@/lib/superbowls";
 import { colors, hex } from "@/lib/theme";
 import { fmtDateTime } from "@/lib/time";
 import { highlightQuery } from "@/lib/youtube";
 import { Bracket, fromGames, projected } from "./Bracket";
-import { Chips, Logo, Panel, QueryState, nflStyles } from "./common";
+import { Logo, Panel, QueryState, nflStyles } from "./common";
+import { OddsFunnel, SuperBowlOdds } from "./Odds";
 
 function Countdown() {
   const [now, setNow] = useState(Date.now());
@@ -56,6 +57,7 @@ export function NflRoad({ season, team, focus, onSelectTeam, onTeam }: {
   const nfc = playoffPicture(rows, "NFC");
   const real = po.data ?? [];
   const selected = rows.find((r) => r.team.id === team) ?? afc.seeds[0];
+  const odds = new Map((useNflOdds(season).data?.teams ?? []).map((t) => [t.team.id, t]));
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   const roadY = useRef(0);
@@ -70,6 +72,7 @@ export function NflRoad({ season, team, focus, onSelectTeam, onTeam }: {
   return (
     <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 40 }}>
       {season === NEXT_SUPER_BOWL.season && !SUPER_BOWLS.some((s) => s.season === season) ? <Countdown /> : null}
+      <SuperBowlOdds season={season} onTeam={pickAndGo} />
       <QueryState loading={standings.isLoading} error={standings.error} empty={!rows.length}>
         <View style={{ marginTop: 14 }}>
           <Text style={st.section}>{real.length ? "🏆 Cuadro de playoffs" : "🔮 Si la temporada terminara hoy"}</Text>
@@ -79,8 +82,8 @@ export function NflRoad({ season, team, focus, onSelectTeam, onTeam }: {
           <Bracket rounds={real.length ? fromGames(real) : projected(afc.seeds, nfc.seeds)} />
         </View>
 
-        <Conference conf="AFC" picture={afc} onTeam={pickAndGo} />
-        <Conference conf="NFC" picture={nfc} onTeam={pickAndGo} />
+        <Conference conf="AFC" picture={afc} odds={odds} onTeam={pickAndGo} />
+        <Conference conf="NFC" picture={nfc} odds={odds} onTeam={pickAndGo} />
 
         {selected ? (
           <View
@@ -107,7 +110,7 @@ export function NflRoad({ season, team, focus, onSelectTeam, onTeam }: {
                 </Pressable>
               ))}
             </ScrollView>
-            <TeamRoad season={season} row={selected} playoffs={real} onTeam={onTeam} />
+            <TeamRoad season={season} row={selected} odds={odds.get(selected.team.id)} playoffs={real} onTeam={onTeam} />
           </View>
         ) : null}
       </QueryState>
@@ -115,7 +118,7 @@ export function NflRoad({ season, team, focus, onSelectTeam, onTeam }: {
   );
 }
 
-function Conference({ conf, picture, onTeam }: { conf: Conf; picture: ReturnType<typeof playoffPicture>; onTeam: (id: string) => void }) {
+function Conference({ conf, picture, odds, onTeam }: { odds: Map<string, TeamOdds>; conf: Conf; picture: ReturnType<typeof playoffPicture>; onTeam: (id: string) => void }) {
   const logos = (list: StandRow[], dim?: boolean) => (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
       {list.map((r) => (
@@ -127,7 +130,7 @@ function Conference({ conf, picture, onTeam }: { conf: Conf; picture: ReturnType
     </View>
   );
   return (
-    <Panel title={`Semillas ${conf}`} icon="medal" subtitle="Toca un equipo para ver su camino">
+    <Panel title={`Semillas ${conf}`} icon="medal" subtitle="SB = probabilidad de llegar al Super Bowl · toca un equipo">
       {picture.seeds.map((r) => (
         <Pressable key={r.team.id} onPress={() => onTeam(r.team.id)} style={st.seedRow}>
           <View style={[st.seedBadge, r.seed === 1 && { backgroundColor: colors.gold }]}>
@@ -138,7 +141,10 @@ function Conference({ conf, picture, onTeam }: { conf: Conf; picture: ReturnType
             <Text style={[nflStyles.bold, { fontSize: 13 }]}>{r.team.short}</Text>
             <Text style={nflStyles.muted}>{r.clinch ? CLINCH_ES[r.clinch] ?? r.clinch : "En zona de clasificación"}{r.seed === 1 ? " · descanso" : ""}</Text>
           </View>
-          <Text style={nflStyles.bold}>{r.w}-{r.l}{r.t ? `-${r.t}` : ""}</Text>
+          <View style={{ alignItems: "flex-end" }}>
+            <Text style={nflStyles.bold}>{r.w}-{r.l}{r.t ? `-${r.t}` : ""}</Text>
+            {odds.has(r.team.id) ? <Text style={{ color: colors.gold, fontSize: 11, fontWeight: "800" }}>{fmtProb(odds.get(r.team.id)!.superBowl)} SB</Text> : null}
+          </View>
         </Pressable>
       ))}
       {picture.hunt.length ? <><Text style={st.group}>En la pelea</Text>{logos(picture.hunt)}</> : null}
@@ -147,7 +153,7 @@ function Conference({ conf, picture, onTeam }: { conf: Conf; picture: ReturnType
   );
 }
 
-function TeamRoad({ season, row, playoffs, onTeam }: { season: number; row: StandRow; playoffs: NflGame[]; onTeam: (id: string) => void }) {
+function TeamRoad({ season, row, odds, playoffs, onTeam }: { odds?: TeamOdds; season: number; row: StandRow; playoffs: NflGame[]; onTeam: (id: string) => void }) {
   const { games } = useNflSeasonGames(season, 18);
   const mine = games.filter((g) => g.home.team.id === row.team.id || g.away.team.id === row.team.id);
   const pending = mine.filter((g) => g.state !== "post");
@@ -173,6 +179,8 @@ function TeamRoad({ season, row, playoffs, onTeam }: { season: number; row: Stan
           <Text style={nflStyles.muted}>{row.w}-{row.l}{row.t ? `-${row.t}` : ""} · Local {row.home} · Visita {row.road} · División {row.divRec}</Text>
         </View>
       </Pressable>
+
+      {odds && !eliminated ? <OddsFunnel odds={odds} /> : null}
 
       <Step done title={`Temporada regular (${played.length} jugados)`}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>

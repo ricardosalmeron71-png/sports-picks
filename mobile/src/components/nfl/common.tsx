@@ -66,9 +66,9 @@ export interface RankItem {
   onPress?: () => void;
 }
 
-/** Barras horizontales con logo, ordenadas como llegan. */
-export function RankBars({ items, color = colors.primary }: { items: RankItem[]; color?: string }) {
-  const max = Math.max(1e-9, ...items.map((i) => Math.abs(i.value)));
+/** Barras horizontales con logo, ordenadas como llegan. `max` fija la escala (p. ej. 100 en porcentajes). */
+export function RankBars({ items, color = colors.primary, max: fixed }: { items: RankItem[]; color?: string; max?: number }) {
+  const max = fixed ?? Math.max(1e-9, ...items.map((i) => Math.abs(i.value)));
   return (
     <View style={{ gap: 7 }}>
       {items.map((it, idx) => (

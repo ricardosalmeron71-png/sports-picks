@@ -45,3 +45,6 @@ export const useNflTeamStats = (season?: number) =>
 
 export const useNflLeaders = (season: number | undefined, def: nfl.LeaderDef) =>
   useQuery({ queryKey: ["nfl", "leaders", season, def.key], enabled: !!season, queryFn: () => nfl.fetchLeaders(season!, def), staleTime: 30 * MIN });
+
+export const useNflOdds = (season?: number) =>
+  useQuery({ queryKey: ["nfl", "odds", season], enabled: !!season, queryFn: () => nfl.fetchOdds(season!), staleTime: 30 * MIN });

@@ -318,3 +318,47 @@ export const CLINCH_ES: Record<string, string> = {
 };
 
 export const ROUND_ES = ["", "Comodines", "Divisional", "Final de conferencia", "Super Bowl"];
+
+// ---------- probabilidades (FPI de ESPN: simulaciones de la temporada, se actualiza a diario) ----------
+
+export interface TeamOdds {
+  team: NflTeam;
+  playoffs: number; // 0..100
+  division: number;
+  divisional: number; // llegar a la ronda divisional
+  confGame: number; // llegar a la final de conferencia
+  superBowl: number; // llegar al Super Bowl
+  title: number; // ganarlo
+}
+
+export interface OddsTable {
+  updated: string | null;
+  teams: TeamOdds[];
+}
+
+export function parseOdds(d: Any): OddsTable {
+  const names: string[] = d?.categories?.find((c: Any) => c.name === "projections")?.names ?? [];
+  const teams = (d?.teams ?? []).flatMap((t: Any) => {
+    const values = t.categories?.find((c: Any) => c.name === "projections")?.values;
+    if (!values) return [];
+    const get = (n: string) => Number(values[names.indexOf(n)] ?? 0);
+    return [{
+      team: teamOf(t.team),
+      playoffs: get("probmakeplayoffs"),
+      division: get("probwindiv"),
+      divisional: get("probmakedivplayoffs"),
+      confGame: get("probmakeconfchamp"),
+      superBowl: get("probmaketitlegame"),
+      title: get("probwintitle"),
+    }];
+  });
+  // Si ESPN cambia los nombres, mejor "sin datos" que una tabla de ceros
+  return { updated: d?.lastUpdated ?? null, teams: names.includes("probmaketitlegame") ? teams : [] };
+}
+
+export const fetchOdds = async (season: number) =>
+  parseOdds(await get(`https://site.web.api.espn.com/apis/fitt/v3/sports/football/nfl/powerindex?region=us&lang=en&season=${season}&limit=50`));
+
+/** 59.2 → "59%", 6.1 → "6.1%", 0.02 → "<0.1%" */
+export const fmtProb = (v: number) =>
+  v <= 0 ? "0%" : v < 0.1 ? "<0.1%" : v < 10 ? `${Number(v.toFixed(1))}%` : v > 99 && v < 100 ? ">99%" : `${Math.round(v)}%`;

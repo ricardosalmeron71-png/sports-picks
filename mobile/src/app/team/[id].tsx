@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Bars } from "@/components/Charts";
 import { EventCard } from "@/components/EventCard";
+import { TeamInjuryList } from "@/components/Injuries";
+import { TeamNews } from "@/components/News";
 import { HighlightsIcon } from "@/components/Highlights";
 import { Avatar, Card, Chip, FormDots, Gradient, KPI, Loading, SectionTitle, TeamLogo } from "@/components/ui";
 import { useFavorites, useRoster, useTeam, useTeamForm, useToggleFavorite, useUpcomingFor } from "@/lib/api";
@@ -54,7 +56,7 @@ export default function TeamScreen() {
           <Chip label="⭐ Seguir" active={isFav} onPress={() => toggle.mutate({ kind: "team", id: t.id, on: !isFav })} />
           <Chip label="⚖️ Comparar" onPress={() => router.push(`/compare?a=${t.id}&kind=team`)} />
           {t.league_id === "nfl" ? (
-            <Chip label="🏆 Camino al Super Bowl" onPress={() => router.push(`/league/nfl?tab=road&team=${(t as { external_id?: string }).external_id ?? ""}`)} />
+            <Chip label="🏆 Camino al Super Bowl" onPress={() => router.push(`/league/nfl?tab=road&team=${t.external_id ?? ""}`)} />
           ) : null}
         </View>
       </Gradient>
@@ -72,6 +74,9 @@ export default function TeamScreen() {
           <KPI label="Diferencial" value={s.differential ?? s.pointDifferential ?? "-"} />
         </View>
       ) : null}
+
+      <TeamInjuryList league={t.league_id} teamIds={t.external_id ? [t.external_id] : []} title={<SectionTitle title="Lesionados" icon="medkit" />} />
+      <TeamNews league={t.league_id} teamId={t.external_id} title={<SectionTitle title="Noticias" icon="newspaper" />} />
 
       {formRows.length ? (
         <>

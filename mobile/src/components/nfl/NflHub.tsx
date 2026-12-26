@@ -1,12 +1,13 @@
 // NFL Central: todo para el fanático en pestañas.
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
+import { InjuryBoard } from "@/components/Injuries";
+import { LeagueNews } from "@/components/News";
 import { Empty, Loading } from "@/components/ui";
 import { useTeams } from "@/lib/api";
 import { useNflNow } from "@/lib/nflQueries";
-import { colors } from "@/lib/theme";
+import { TabBar, type TabDef } from "./common";
 import { NflDashboard } from "./Dashboard";
 import { NflGames } from "./Games";
 import { NflHistory } from "./History";
@@ -15,14 +16,16 @@ import { NflRoad } from "./Road";
 import { NflStandings } from "./Standings";
 import { NflTeams } from "./Teams";
 
-export type NflTab = "dashboard" | "games" | "standings" | "road" | "leaders" | "history" | "teams";
+export type NflTab = "dashboard" | "games" | "standings" | "road" | "leaders" | "history" | "teams" | "injuries" | "news";
 
-const TABS: { key: NflTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+const TABS: TabDef<NflTab>[] = [
   { key: "games", label: "Partidos", icon: "american-football" },
   { key: "road", label: "Playoffs", icon: "trophy" },
   { key: "standings", label: "Posiciones", icon: "podium" },
   { key: "dashboard", label: "Dashboard", icon: "stats-chart" },
   { key: "leaders", label: "Líderes", icon: "star" },
+  { key: "injuries", label: "Lesiones", icon: "medkit" },
+  { key: "news", label: "Noticias", icon: "newspaper" },
   { key: "history", label: "Historia", icon: "time" },
   { key: "teams", label: "Equipos", icon: "shield" },
 ];
@@ -41,33 +44,22 @@ export function NflHub() {
 
   // ESPN identifica equipos con su id; nuestra base usa uuid.
   const onTeam = (espnId: string) => {
-    const t = teams.data?.find((x) => (x as { external_id?: string }).external_id === espnId);
+    const t = teams.data?.find((x) => x.external_id === espnId);
     if (t) router.push(`/team/${t.id}`);
   };
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10, gap: 8 }}>
-        {TABS.map((t) => (
-          <Pressable key={t.key} onPress={() => setTab(t.key)} style={[st.tab, tab === t.key && st.on]}>
-            <Ionicons name={t.icon} size={16} color={tab === t.key ? colors.bg : colors.primary} />
-            <Text style={[st.text, tab === t.key && { color: colors.bg }]}>{t.label}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <TabBar tabs={TABS} value={tab} onChange={setTab} />
       {tab === "games" ? <NflGames season={season} week={week} seasonType={seasonType} /> : null}
       {tab === "road" ? <NflRoad season={season} team={team} focus={!!params.team} onSelectTeam={setTeam} onTeam={onTeam} /> : null}
       {tab === "standings" ? <NflStandings season={season} onTeam={onTeam} /> : null}
       {tab === "dashboard" ? <NflDashboard season={season} week={seasonType === 2 ? week : 18} regularDone={seasonType !== 2} onTeam={onTeam} /> : null}
       {tab === "leaders" ? <NflLeaders season={season} /> : null}
       {tab === "history" ? <NflHistory /> : null}
+      {tab === "injuries" ? <InjuryBoard league="nfl" /> : null}
+      {tab === "news" ? <LeagueNews league="nfl" /> : null}
       {tab === "teams" ? <NflTeams /> : null}
     </View>
   );
 }
-
-const st = StyleSheet.create({
-  tab: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  on: { backgroundColor: colors.primary, borderColor: colors.primary },
-  text: { color: colors.text, fontWeight: "900", fontSize: 13 },
-});

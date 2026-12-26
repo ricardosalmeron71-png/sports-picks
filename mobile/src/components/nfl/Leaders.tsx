@@ -9,8 +9,8 @@ import { supabase } from "@/lib/supabase";
 import { colors } from "@/lib/theme";
 import { Chips, Panel, QueryState, nflStyles } from "./common";
 
-async function openPlayer(espnId: string) {
-  const { data } = await supabase.from("athletes").select("id").eq("league_id", "nfl").eq("external_id", espnId).maybeSingle();
+export async function openPlayer(league: string, espnId: string) {
+  const { data } = await supabase.from("athletes").select("id").eq("league_id", league).eq("external_id", espnId).maybeSingle();
   if (data?.id) router.push(`/athlete/${data.id}`);
 }
 
@@ -19,38 +19,47 @@ export function NflLeaders({ season }: { season: number }) {
   const def = LEADERS.find((l) => l.key === key)!;
   const q = useNflLeaders(season, def);
   const list = q.data ?? [];
-  const max = Math.max(1, ...list.map((l) => l.value));
-  const podium = [list[1], list[0], list[2]];
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
       <Chips options={LEADERS.map((l) => ({ key: l.key, label: l.label }))} value={key} onChange={setKey} />
       <QueryState loading={q.isLoading} error={q.error} empty={!list.length}>
-        <View style={st.podium}>
-          {podium.map((l, i) => (l ? <PodiumSpot key={l.id} l={l} place={[2, 1, 3][i]} /> : null))}
-        </View>
-        <Panel title={def.label} subtitle={`Temporada ${season}`} icon="stats-chart">
-          {list.map((l, i) => (
-            <Pressable key={l.id} onPress={() => openPlayer(l.id)} style={st.row}>
-              <Text style={st.rank}>{i + 1}</Text>
-              <Avatar uri={l.headshot} name={l.name} size={32} />
-              <View style={{ flex: 1 }}>
-                <Text style={[nflStyles.bold, { fontSize: 13 }]} numberOfLines={1}>{l.name} <Text style={nflStyles.muted}>{l.team} · {l.position}</Text></Text>
-                <View style={st.track}><View style={{ width: `${(l.value / max) * 100}%`, height: "100%", borderRadius: 3, backgroundColor: i === 0 ? colors.gold : colors.primary }} /></View>
-              </View>
-              <Text style={st.value}>{l.display}</Text>
-            </Pressable>
-          ))}
-        </Panel>
+        <LeaderBoard league="nfl" list={list} title={def.label} subtitle={`Temporada ${season}`} />
       </QueryState>
     </ScrollView>
   );
 }
 
-function PodiumSpot({ l, place }: { l: Leader; place: number }) {
+/** Podio con fotos y barras. En estadísticas donde menos es mejor la barra se invierte. */
+export function LeaderBoard({ league, list, title, subtitle, asc }: { league: string; list: Leader[]; title: string; subtitle: string; asc?: boolean }) {
+  const max = Math.max(1e-9, ...list.map((l) => l.value));
+  const best = Math.max(1e-9, list[0]?.value ?? 1);
+  return (
+    <>
+      <View style={st.podium}>
+        {[list[1], list[0], list[2]].map((l, i) => (l ? <PodiumSpot key={l.id} league={league} l={l} place={[2, 1, 3][i]} /> : null))}
+      </View>
+      <Panel title={title} subtitle={subtitle} icon="stats-chart">
+        {list.map((l, i) => (
+          <Pressable key={l.id} onPress={() => openPlayer(league, l.id)} style={st.row}>
+            <Text style={st.rank}>{i + 1}</Text>
+            <Avatar uri={l.headshot} name={l.name} size={32} />
+            <View style={{ flex: 1 }}>
+              <Text style={[nflStyles.bold, { fontSize: 13 }]} numberOfLines={1}>{l.name} <Text style={nflStyles.muted}>{l.team} · {l.position}</Text></Text>
+              <View style={st.track}><View style={{ width: `${asc ? (best / Math.max(1e-9, l.value)) * 100 : (l.value / max) * 100}%`, height: "100%", borderRadius: 3, backgroundColor: i === 0 ? colors.gold : colors.primary }} /></View>
+            </View>
+            <Text style={st.value}>{l.display}</Text>
+          </Pressable>
+        ))}
+      </Panel>
+    </>
+  );
+}
+
+function PodiumSpot({ league, l, place }: { league: string; l: Leader; place: number }) {
   const color = [colors.gold, colors.silver, colors.bronze][place - 1];
   return (
-    <Pressable onPress={() => openPlayer(l.id)} style={{ flex: 1, alignItems: "center", gap: 4 }}>
+    <Pressable onPress={() => openPlayer(league, l.id)} style={{ flex: 1, alignItems: "center", gap: 4 }}>
       <View style={{ borderWidth: 3, borderColor: color, borderRadius: 999 }}>
         <Avatar uri={l.headshot} name={l.name} size={place === 1 ? 86 : 66} />
       </View>

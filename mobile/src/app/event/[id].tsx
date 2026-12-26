@@ -17,6 +17,8 @@ import { confirmAsync, showAlert } from "@/lib/dialog";
 import { bookName, fmtLine, fmtOdds, noVig, pct } from "@/lib/odds";
 import { colors, hex, leagueColor, leagueEmoji, series } from "@/lib/theme";
 import { countdown, fmtDateLong, fmtTime, offsetLabel, statusEs } from "@/lib/time";
+import { GameCenter } from "@/components/GameCenter";
+import { TeamInjuryList } from "@/components/Injuries";
 import { eventHighlightQuery } from "@/lib/youtube";
 import type { Competition, Competitor, Odds, PickType, SportEvent } from "@/lib/types";
 
@@ -53,6 +55,11 @@ export default function EventScreen() {
           {kind === "team" ? <LiveBox comp={comp} /> : null}
           {kind === "team" && event.league_id === "nfl" && comp.status !== "scheduled" ? <PlaysFeed competitionId={comp.id} away={comp.competitors?.find((k) => k.home_away === "away")?.teams?.abbreviation} home={comp.competitors?.find((k) => k.home_away === "home")?.teams?.abbreviation} /> : null}
           {kind === "racing" ? <RaceResults comp={comp} /> : null}
+          {kind === "team" ? <GameCenter league={event.league_id} espnId={event.external_id} /> : null}
+          {kind === "team" && comp.status !== "final" ? (
+            <TeamInjuryList league={event.league_id} title={<SectionTitle title="Lesionados" icon="medkit" />}
+              teamIds={(comp.competitors ?? []).flatMap((k) => k.teams?.external_id ?? [])} />
+          ) : null}
           <OddsSection comp={comp} />
           <PicksSection event={event} comp={comp} />
           {kind === "team" ? <Matchup comp={comp} /> : null}

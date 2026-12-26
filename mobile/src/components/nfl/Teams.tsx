@@ -11,7 +11,7 @@ export function NflTeams() {
   const teams = useTeams("nfl");
   const now = useNflNow();
   const standings = useNflStandings(now.data?.season);
-  const byExt = new Map((teams.data ?? []).map((t) => [(t as { external_id?: string }).external_id, t]));
+  const byExt = new Map((teams.data ?? []).map((t) => [t.external_id, t]));
   const rows = standings.data ?? [];
   const divisions = [...new Set(rows.map((r) => r.division))].sort();
   return (

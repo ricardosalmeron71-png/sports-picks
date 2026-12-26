@@ -28,6 +28,7 @@ export interface Venue {
 
 export interface Team {
   id: string;
+  external_id?: string; // id de ESPN
   league_id: LeagueId;
   name: string;
   display_name: string;
@@ -119,6 +120,7 @@ export interface Competition {
 
 export interface SportEvent {
   id: string;
+  external_id?: string; // id del partido en ESPN
   league_id: LeagueId;
   name: string;
   short_name: string | null;
@@ -216,6 +218,7 @@ export interface UserPick {
   line: number | null;
   odds_price: number | null;
   confidence: number | null;
+  is_lock?: boolean; // pick de confianza: vale doble
   status: PickStatus;
   points: number;
   created_at: string;

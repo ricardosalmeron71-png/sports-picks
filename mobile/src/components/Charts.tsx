@@ -41,9 +41,11 @@ export function TrendChart({ seriesData, height = 180, labels, showDots = true, 
 }) {
   const { w, onLayout } = useWidth();
   const n = Math.max(1, ...seriesData.map((s) => s.values.length));
-  const spacing = Math.max(14, (w - 90) / Math.max(1, n - 1));
+  const spacing = Math.max(showDots ? 14 : 3, (w - 90) / Math.max(1, n - 1));
+  // Sin puntos caben muchos valores, pero la gráfica recorta sus etiquetas: se dibujan aparte
+  const ownLabels = !showDots && n > 8 && !!labels;
   const dataSet = seriesData.slice(0, 8).map((s, i) => ({
-    data: s.values.map((v, j) => ({ value: v, label: labels && (n <= 8 || j % Math.ceil(n / 6) === 0) ? labels[j] : undefined })),
+    data: s.values.map((v, j) => ({ value: v, label: labels && !ownLabels && (n <= 8 || j % Math.ceil(n / 6) === 0) ? labels[j] : undefined })),
     color: s.color ?? series[i % series.length],
     dataPointsColor: s.color ?? series[i % series.length],
     thickness: 2.5,
@@ -66,13 +68,19 @@ export function TrendChart({ seriesData, height = 180, labels, showDots = true, 
           initialSpacing={8}
           endSpacing={8}
           curved
-          isAnimated
           hideDataPoints={!showDots}
           dataPointsRadius={3}
           noOfSections={4}
           mostNegativeValue={min < 0 ? min : undefined}
           {...axis}
         />
+      ) : null}
+      {ownLabels && w > 0 ? (
+        <View style={{ height: 14, marginTop: -16, marginBottom: 6 }}>
+          {labels!.slice(0, n).map((l, j) => (j % Math.ceil(n / 6) === 0 ? (
+            <Text key={j} numberOfLines={1} style={{ position: "absolute", left: 43 + j * spacing - 20, width: 40, textAlign: "center", color: colors.textMuted, fontSize: 10 }}>{l}</Text>
+          ) : null))}
+        </View>
       ) : null}
       {seriesData.length > 1 ? <Legend items={seriesData.slice(0, 8).map((s, i) => ({ label: s.label, color: s.color ?? series[i % series.length] }))} /> : null}
     </View>

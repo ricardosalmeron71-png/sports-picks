@@ -80,6 +80,7 @@ function Gate() {
       <Stack.Screen name="athlete/[id]" options={{ title: "" }} />
       <Stack.Screen name="league/[id]" options={{ title: "" }} />
       <Stack.Screen name="group/[id]" options={{ title: "" }} />
+      <Stack.Screen name="group/bracket" options={{ title: "Quiniela de playoffs" }} />
       <Stack.Screen name="group/new" options={{ title: "Nuevo grupo", presentation: "modal" }} />
       <Stack.Screen name="group/join" options={{ title: "Unirme a un grupo", presentation: "modal" }} />
       <Stack.Screen name="notifications" options={{ title: "Notificaciones" }} />

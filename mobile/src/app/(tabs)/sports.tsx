@@ -8,19 +8,20 @@ import { useLeagues } from "@/lib/api";
 import { colors, leagueColor, leagueEmoji } from "@/lib/theme";
 
 const BLURB: Record<string, string> = {
-  nfl: "NFL Central: partidos, playoffs, divisiones, gráficas e historia",
-  nba: "Marcador en vivo, líderes y clasificación por conferencia",
-  mlb: "Entradas en vivo, cuenta, bases y temporada",
+  nfl: "NFL Central: partidos, playoffs, gráficas, lesiones e historia",
+  nba: "Divisiones, líderes, playoffs, gráficas, lesiones y noticias",
+  mlb: "En vivo, divisiones, líderes, playoffs y gráficas",
   ufc: "Carteleras actuales y próximas, récords e historial de peleas",
   boxing: "Peleas próximas y resultados",
-  f1: "Grandes Premios, sesiones, podios y campeonato de pilotos",
+  f1: "Carreras, pilotos y constructores, duelos y circuitos",
 };
 
-const NFL_LINKS = [
-  { tab: "road", label: "🏆 Playoffs" },
-  { tab: "standings", label: "📋 Divisiones" },
-  { tab: "dashboard", label: "📊 Dashboard" },
-];
+const LINKS: Record<string, { tab: string; label: string }[]> = {
+  nfl: [{ tab: "road", label: "🏆 Playoffs" }, { tab: "standings", label: "📋 Divisiones" }, { tab: "injuries", label: "🩹 Lesiones" }],
+  nba: [{ tab: "playoffs", label: "🏆 Playoffs" }, { tab: "standings", label: "📋 Divisiones" }, { tab: "injuries", label: "🩹 Lesiones" }],
+  mlb: [{ tab: "playoffs", label: "🏆 Playoffs" }, { tab: "standings", label: "📋 Divisiones" }, { tab: "leaders", label: "⭐ Líderes" }],
+  f1: [{ tab: "champ", label: "🏆 Campeonatos" }, { tab: "duels", label: "⚔️ Duelos" }, { tab: "circuits", label: "🗺️ Circuitos" }],
+};
 
 export default function Sports() {
   const { data, isLoading } = useLeagues();
@@ -43,10 +44,10 @@ export default function Sports() {
                   <Text style={st.blurb}>{BLURB[l.id]}</Text>
                 </View>
               </Gradient>
-              {l.id === "nfl" ? (
+              {LINKS[l.id] ? (
                 <View style={st.quick}>
-                  {NFL_LINKS.map((q) => (
-                    <Pressable key={q.tab} onPress={() => router.push(`/league/nfl?tab=${q.tab}`)} style={st.quickBtn}>
+                  {LINKS[l.id].map((q) => (
+                    <Pressable key={q.tab} onPress={() => router.push(`/league/${l.id}?tab=${q.tab}`)} style={st.quickBtn}>
                       <Text style={st.quickText}>{q.label}</Text>
                     </Pressable>
                   ))}

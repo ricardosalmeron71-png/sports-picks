@@ -5,15 +5,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Bars } from "@/components/Charts";
 import { EventCard } from "@/components/EventCard";
+import { F1Hub } from "@/components/f1/F1Hub";
+import { LeagueHub } from "@/components/hub/LeagueHub";
+import { LeagueNews } from "@/components/News";
 import { NflIntro } from "@/components/nfl/intro/NflIntro";
 import { NflHub } from "@/components/nfl/NflHub";
 import { UfcChampionsView, UfcHistoryView, UfcRankingsView } from "@/components/UfcData";
 import { Avatar, Card, Chip, Empty, Loading, SectionTitle, TeamLogo } from "@/components/ui";
 import { useAthleteSearch, useEvents, useLeagueAthletes, useLeagues, useStandings, useTeams } from "@/lib/api";
+import { hasNews } from "@/lib/espn";
 import { colors, hex } from "@/lib/theme";
 import type { LeagueId, Standing } from "@/lib/types";
 
-type Tab = "upcoming" | "results" | "standings" | "roster";
+type Tab = "upcoming" | "results" | "standings" | "roster" | "news";
 
 export default function LeagueScreen() {
   const { id, team } = useLocalSearchParams<{ id: LeagueId; team?: string }>();
@@ -34,6 +38,7 @@ export default function LeagueScreen() {
     { key: "results", label: "Resultados" },
     { key: "standings", label: kind === "racing" ? "Campeonato" : "Clasificación" },
     { key: "roster", label: kind === "team" ? "Equipos" : kind === "combat" ? "Peleadores" : "Pilotos" },
+    ...(hasNews(id) ? [{ key: "news" as const, label: "Noticias" }] : []),
   ];
 
   if (id === "nfl") {
@@ -46,10 +51,19 @@ export default function LeagueScreen() {
     );
   }
 
+  if (id === "nba" || id === "mlb" || id === "f1") {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <Stack.Screen options={{ title: league?.name ?? id.toUpperCase() }} />
+        {id === "f1" ? <F1Hub drivers={<AthletesGrid id={id} />} /> : <LeagueHub league={id} />}
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: league?.short_name ?? "" }} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
         {tabs.map((t) => <Chip key={t.key} label={t.label} active={tab === t.key} onPress={() => setTab(t.key)} />)}
       </ScrollView>
       {tab === "upcoming" ? (
@@ -61,6 +75,7 @@ export default function LeagueScreen() {
           ListEmptyComponent={results.isLoading ? <Loading /> : <Empty title="Sin resultados recientes" />} contentContainerStyle={{ paddingBottom: 40 }} />
       ) : null}
       {tab === "standings" ? <Standings id={id} kind={kind} /> : null}
+      {tab === "news" ? <LeagueNews league={id} /> : null}
       {tab === "roster" ? (kind === "team" ? <TeamsGrid id={id} /> : <AthletesGrid id={id} />) : null}
     </View>
   );

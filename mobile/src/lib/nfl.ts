@@ -6,7 +6,7 @@ const CORE = "https://site.api.espn.com/apis/v2/sports/football/nfl";
 const WEB = "https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/statistics";
 
 // deno-lint-ignore no-explicit-any
-type Any = any;
+export type Any = any;
 
 export type Conf = "AFC" | "NFC";
 
@@ -77,18 +77,18 @@ export const logoFor = (abbr: string) => `https://a.espncdn.com/i/teamlogos/nfl/
 const AFC = new Set(["BUF", "MIA", "NE", "NYJ", "BAL", "CIN", "CLE", "PIT", "HOU", "IND", "JAX", "TEN", "DEN", "KC", "LV", "LAC", "OAK", "SD"]);
 export const confOf = (abbr: string): Conf => (AFC.has(abbr) ? "AFC" : "NFC");
 
-async function get(url: string): Promise<Any> {
+export async function get(url: string): Promise<Any> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`ESPN respondió ${r.status}`);
   return r.json();
 }
 
-const num = (x: unknown) => {
+export const num = (x: unknown) => {
   const n = Number(String(x ?? "").replace(/,/g, "").replace(/^\+/, ""));
   return Number.isFinite(n) ? n : 0;
 };
 
-function teamOf(t: Any): NflTeam {
+export function teamOf(t: Any): NflTeam {
   const abbr = String(t?.abbreviation ?? "?");
   return {
     id: String(t?.id ?? ""),
@@ -216,7 +216,7 @@ export interface TeamStats {
 
 export function parseTeamStats(d: Any): TeamStats[] {
   const names: Record<string, string[]> = {};
-  for (const c of d?.categories ?? []) names[c.name] = c.names;
+  for (const c of d?.categories ?? []) if (c.names?.length) names[c.name] ??= c.names;
   return (d?.teams ?? []).map((t: Any) => {
     const own: Record<string, number> = {};
     const opp: Record<string, number> = {};

@@ -69,7 +69,7 @@ export function MyPickCard({ pick }: { pick: PickWithContext }) {
       </View>
       <View style={[st.pickBox, trend && { backgroundColor: `${trendColor}22` }]}>
         <Text style={{ color: trend ? trendColor : colors.primary, fontWeight: "900", fontSize: 12 }}>
-          {trend === "up" ? "▲ " : trend === "down" ? "▼ " : ""}{pickLabel(pick)}
+          {trend === "up" ? "▲ " : trend === "down" ? "▼ " : ""}{pickLabel(pick)}{pick.is_lock ? " ⭐x2" : ""}
         </Text>
         {pick.odds_price ? <Text style={st.odds}>{fmtOdds(pick.odds_price)}</Text> : null}
       </View>
@@ -87,7 +87,7 @@ export function PickRow({ pick, showUser = true }: { pick: PickWithContext; show
         <View style={{ flex: 1 }}>
           {showUser ? <Text style={{ color: colors.text, fontWeight: "800" }}>{pick.profiles?.display_name ?? pick.profiles?.username}</Text> : null}
           <Text style={{ color: colors.primary, fontWeight: "800" }}>
-            {leagueEmoji[c.league_id]} {pickLabel(pick)} {pick.odds_price ? <Text style={st.odds}> {fmtOdds(pick.odds_price)}</Text> : null}
+            {leagueEmoji[c.league_id]} {pickLabel(pick)}{pick.is_lock ? " ⭐x2" : ""} {pick.odds_price ? <Text style={st.odds}> {fmtOdds(pick.odds_price)}</Text> : null}
           </Text>
           <Text style={st.when}>
             {c.competitors.map(nameOf).join(" vs ")}

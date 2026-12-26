@@ -57,6 +57,7 @@ export function useGlobalLiveSync(enabled: boolean) {
         qc.invalidateQueries({ queryKey: ["my_picks"] });
         qc.invalidateQueries({ queryKey: ["group_picks"] });
         qc.invalidateQueries({ queryKey: ["leaderboard"] });
+        qc.invalidateQueries({ queryKey: ["group_graded"] });
         qc.invalidateQueries({ queryKey: ["timeline"] });
       }, 1500);
     };
@@ -100,6 +101,7 @@ export function useGroupRealtime(groupId?: string) {
       .on("postgres_changes", { event: "*", schema: "public", table: "picks", filter: `group_id=eq.${groupId}` }, () => {
         qc.invalidateQueries({ queryKey: ["group_picks", groupId] });
         qc.invalidateQueries({ queryKey: ["leaderboard", groupId] });
+        qc.invalidateQueries({ queryKey: ["group_graded", groupId] });
         qc.invalidateQueries({ queryKey: ["timeline", groupId] });
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages", filter: `group_id=eq.${groupId}` }, () => {

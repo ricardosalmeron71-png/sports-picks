@@ -1,21 +1,12 @@
 // Dashboard de la temporada: KPIs, gráficas de puntos, ofensiva vs defensiva, rankings y divisiones.
-import { useState } from "react";
-import { type LayoutChangeEvent, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { Bars, Donut, TrendChart } from "@/components/Charts";
 import { KPI } from "@/components/ui";
-import type { NflGame, StandRow, TeamStats } from "@/lib/nfl";
+import type { NflGame, StandRow } from "@/lib/nfl";
 import { useNflSeasonGames, useNflStandings, useNflTeamStats } from "@/lib/nflQueries";
 import { colors, series } from "@/lib/theme";
 import { SuperBowlOdds } from "./Odds";
-import { Chips, DivergingBars, Logo, Panel, QueryState, RankBars, nflStyles } from "./common";
-
-interface Metric {
-  key: string;
-  label: string;
-  get: (t: TeamStats) => number;
-  asc?: boolean; // menor es mejor
-  fmt?: (n: number) => string;
-}
+import { DivergingBars, Logo, LogoScatter, type Metric, Panel, QueryState, Ranking, nflStyles } from "./common";
 
 const d1 = (n: number) => n.toFixed(1);
 const d0 = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -95,7 +86,8 @@ export function NflDashboard({ season, week, regularDone, onTeam }: { season: nu
       </QueryState>
 
       <QueryState loading={stats.isLoading} error={stats.error} empty={!stats.data?.length}>
-        <OffDefScatter teams={stats.data ?? []} />
+        <LogoScatter title="Ofensiva vs defensiva" subtitle="Derecha anota más · arriba permite menos · líneas = promedio"
+          points={(stats.data ?? []).map((t) => ({ id: t.team.id, logo: t.team.logo, x: t.own["passing.totalPointsPerGame"], y: t.opp["passing.totalPointsPerGame"] }))} />
         <Ranking title="Ranking de ofensivas" onTeam={onTeam} icon="american-football" metrics={OFFENSE} teams={stats.data ?? []} color={series[0]} />
         <Ranking title="Ranking de defensivas" onTeam={onTeam} icon="shield" metrics={DEFENSE} teams={stats.data ?? []} color={series[1]} />
         <Ranking title="Disciplina y balones" onTeam={onTeam} icon="swap-horizontal" metrics={OTHER} teams={stats.data ?? []} color={series[3]} />
@@ -123,63 +115,6 @@ function ScoringByQuarter({ games }: { games: NflGame[] }) {
   return (
     <Panel title="¿En qué cuarto se anota más?" subtitle="Porcentaje de todos los puntos de la temporada" icon="time">
       <Bars data={["1er", "2do", "3er", "4to", "TE"].map((label, i) => ({ label, value: sums[i], top: `${Math.round((sums[i] / all) * 100)}%`, color: series[i] }))} />
-    </Panel>
-  );
-}
-
-/** Dispersión: derecha = mejor ofensiva, arriba = mejor defensiva. */
-function OffDefScatter({ teams }: { teams: TeamStats[] }) {
-  const [w, setW] = useState(320);
-  const h = Math.min(w, 380);
-  const pts = teams.map((t) => ({ t, x: t.own["passing.totalPointsPerGame"], y: t.opp["passing.totalPointsPerGame"] }));
-  if (!pts.length) return null;
-  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const avgX = xs.reduce((a, b) => a + b, 0) / xs.length;
-  const avgY = ys.reduce((a, b) => a + b, 0) / ys.length;
-  const size = 24;
-  const px = (x: number) => ((x - x0) / Math.max(1e-9, x1 - x0)) * (w - size);
-  const py = (y: number) => ((y - y0) / Math.max(1e-9, y1 - y0)) * (h - size); // menos puntos permitidos → arriba
-  return (
-    <Panel title="Ofensiva vs defensiva" subtitle="Derecha anota más · arriba permite menos · líneas = promedio" icon="git-compare">
-      <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ height: h }}>
-        <View style={{ position: "absolute", left: px(avgX) + size / 2, top: 0, bottom: 0, width: 1, backgroundColor: colors.border }} />
-        <View style={{ position: "absolute", top: py(avgY) + size / 2, left: 0, right: 0, height: 1, backgroundColor: colors.border }} />
-        <Text style={[nflStyles.muted, { position: "absolute", right: 0, top: 0, color: colors.win, fontWeight: "900" }]}>ÉLITE</Text>
-        <Text style={[nflStyles.muted, { position: "absolute", left: 0, bottom: 0, color: colors.loss, fontWeight: "900" }]}>EN PROBLEMAS</Text>
-        {pts.map((p) => (
-          <View key={p.t.team.id} style={{ position: "absolute", left: px(p.x), top: py(p.y) }}>
-            <Logo uri={p.t.team.logo} size={size} />
-          </View>
-        ))}
-      </View>
-    </Panel>
-  );
-}
-
-function Ranking({ title, icon, metrics, teams, color, onTeam }: {
-  onTeam: (espnId: string) => void;
-  title: string;
-  icon: "american-football" | "shield" | "swap-horizontal";
-  metrics: Metric[];
-  teams: TeamStats[];
-  color: string;
-}) {
-  const [key, setKey] = useState(metrics[0].key);
-  const [all, setAll] = useState(false);
-  const m = metrics.find((x) => x.key === key)!;
-  const sorted = [...teams].filter((t) => Number.isFinite(m.get(t))).sort((a, b) => (m.asc ? m.get(a) - m.get(b) : m.get(b) - m.get(a)));
-  return (
-    <Panel title={title} subtitle={m.asc ? "Menos es mejor" : undefined} icon={icon}>
-      <View style={{ marginHorizontal: -16, marginBottom: 8 }}>
-        <Chips options={metrics.map((x) => ({ key: x.key, label: x.label }))} value={key} onChange={setKey} />
-      </View>
-      <RankBars color={color} items={(all ? sorted : sorted.slice(0, 10)).map((t) => ({
-        key: t.team.id, logo: t.team.logo, label: t.team.abbr, value: m.get(t), display: (m.fmt ?? d0)(m.get(t)), onPress: () => onTeam(t.team.id),
-      }))} />
-      <Text onPress={() => setAll(!all)} style={{ color: colors.primary, fontWeight: "800", fontSize: 12, textAlign: "center", marginTop: 10 }}>
-        {all ? "Ver solo top 10" : "Ver los 32 equipos"}
-      </Text>
     </Panel>
   );
 }

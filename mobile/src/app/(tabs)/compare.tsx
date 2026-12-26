@@ -191,7 +191,7 @@ const NFL_METRICS: { label: string; side: "own" | "opp"; key: string; lower?: bo
 function NflStatsCompare({ a, b }: { a: Team; b: Team }) {
   const now = useNflNow();
   const stats = useNflTeamStats(now.data?.season);
-  const find = (t: Team) => stats.data?.find((s) => s.team.id === (t as { external_id?: string }).external_id);
+  const find = (t: Team) => stats.data?.find((s) => s.team.id === t.external_id);
   const x = find(a), y = find(b);
   if (!x || !y) return null;
   return (

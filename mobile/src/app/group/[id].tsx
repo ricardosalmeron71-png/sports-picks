@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Bars, TrendChart } from "@/components/Charts";
 import { PickRow } from "@/components/PickCards";
+import { WeeklyRace } from "@/components/WeeklyRace";
 import { InviteCard } from "@/components/InviteCard";
 import { Avatar, Button, Card, Chip, Empty, Gradient, KPI, Loading, SectionTitle } from "@/components/ui";
 import { useGroup, useGroupMessages, useGroupPicks, useLeaderboard, useTimeline } from "@/lib/api";
@@ -22,6 +23,8 @@ export default function GroupScreen() {
   const group = useGroup(id);
   const [tab, setTab] = useState<Tab>("table");
   useGroupRealtime(id);
+
+  const bracketTime = [11, 0, 1].includes(new Date().getMonth()); // diciembre a febrero
 
   if (group.isLoading || !group.data) return <Loading />;
   const g = group.data;
@@ -42,6 +45,16 @@ export default function GroupScreen() {
       <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
         <Button title="🎯 Hacer mis picks" onPress={() => router.push(`/picks?groupId=${g.id}`)} />
       </View>
+      {bracketTime && (!g.leagues?.length || g.leagues.includes("nfl")) ? (
+        <Pressable onPress={() => router.push(`/group/bracket?id=${g.id}`)} style={st.bracket} accessibilityRole="button">
+          <Text style={{ fontSize: 22 }}>🏈</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.text, fontWeight: "900" }}>Quiniela de playoffs</Text>
+            <Text style={{ color: colors.textDim, fontSize: 12 }}>Llena tu cuadro hasta el Super Bowl</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.gold} />
+        </Pressable>
+      ) : null}
       <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
         <Chip label="🏆 Tabla" active={tab === "table"} onPress={() => setTab("table")} />
         <Chip label="🎯 Picks" active={tab === "picks"} onPress={() => setTab("picks")} />
@@ -112,6 +125,8 @@ function Table({ groupId, units }: { groupId: string; units: boolean }) {
           ) : <View key={i} style={{ flex: 1 }} />)}
         </View>
       ) : null}
+
+      <WeeklyRace groupId={groupId} members={rows} />
 
       <SectionTitle title="Carrera por el primer lugar" icon="trending-up" />
       <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 16, marginBottom: 8 }}>
@@ -219,6 +234,7 @@ const st = StyleSheet.create({
   hero: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
   title: { color: colors.text, fontSize: 22, fontWeight: "900" },
   code: { alignItems: "center", backgroundColor: colors.card, borderRadius: 12, padding: 10, gap: 2, borderWidth: 1, borderColor: colors.border },
+  bracket: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 16, marginTop: 10, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: colors.gold, backgroundColor: "rgba(251,191,36,0.1)" },
   podium: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 24, marginTop: 20 },
   step: { width: "80%", borderTopLeftRadius: 10, borderTopRightRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, paddingHorizontal: 4, borderRadius: 8 },

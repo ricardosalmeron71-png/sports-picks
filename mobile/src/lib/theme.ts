@@ -48,3 +48,14 @@ export const radius = { sm: 8, md: 12, lg: 18, xl: 24 };
 export const space = (n: number) => n * 4;
 
 export const hex = (c?: string | null, fallback = colors.primary) => (c ? (c.startsWith("#") ? c : `#${c}`) : fallback);
+
+/** Color de equipo legible sobre fondo oscuro: usa el alterno, o lo aclara, si el principal es muy oscuro. */
+export function vivid(main?: string | null, alt?: string | null, fallback = colors.primary): string {
+  const rgb = (c: string) => [0, 2, 4].map((i) => parseInt(c.replace("#", "").slice(i, i + 2), 16));
+  const lum = (c: string) => { const [r, g, b] = rgb(c); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+  const ok = [main, alt].filter((c): c is string => !!c && /^#?[0-9a-f]{6}$/i.test(c));
+  if (!ok.length) return fallback;
+  const good = ok.find((c) => lum(c) > 0.3);
+  if (good) return hex(good);
+  return `#${rgb(ok[0]).map((v) => Math.round(v + (255 - v) * 0.45).toString(16).padStart(2, "0")).join("")}`;
+}

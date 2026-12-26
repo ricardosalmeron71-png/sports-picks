@@ -53,16 +53,16 @@ function Side({ s }: { s: BracketSide }) {
   );
 }
 
-export function Bracket({ rounds }: { rounds: BracketGame[][] }) {
+export function Bracket({ rounds, titles = ROUND_ES }: { rounds: BracketGame[][]; titles?: string[] }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ paddingHorizontal: 12, gap: 10, paddingBottom: 10 }}>
       {rounds.map((games, i) => (
         <View key={i} style={{ width: 132, justifyContent: "space-around", gap: 8 }}>
-          <Text style={[st.round, i === 3 && { color: colors.gold }]}>{ROUND_ES[i + 1].toUpperCase()}</Text>
+          <Text style={[st.round, i === 3 && { color: colors.gold }]}>{titles[i + 1].toUpperCase()}</Text>
           <View style={{ flex: 1, justifyContent: "space-around", gap: 8 }}>
             {games.map((g) => (
               <View key={g.key} style={[st.game, i === 3 && { borderColor: colors.gold }]}>
-                {g.conf ? <Text style={[nflStyles.muted, { fontSize: 9, fontWeight: "900", color: g.conf === "AFC" ? "#F87171" : "#60A5FA" }]}>{g.conf}</Text> : null}
+                {g.conf ? <Text style={[nflStyles.muted, { fontSize: 9, fontWeight: "900", color: ["AFC", "Este", "Americana"].includes(g.conf) ? "#F87171" : "#60A5FA" }]}>{g.conf.toUpperCase()}</Text> : null}
                 <Side s={g.a} />
                 <Side s={g.b} />
               </View>

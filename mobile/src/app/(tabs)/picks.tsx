@@ -7,9 +7,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { competitorImage, competitorName } from "@/components/EventCard";
 import { Avatar, Button, Card, Chip, Dim, Empty, H1, LeaguePill, LiveBadge, Loading, TeamLogo } from "@/components/ui";
-import { useBestMoneylines, useEvents, useLeagues, useMyGroups, useMyPicks, useSavePicks } from "@/lib/api";
+import { useBestMoneylines, useEvents, useLeagues, useMyGroups, useMyLocks, useMyPicks, useSavePicks } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { confirmAsync, showAlert } from "@/lib/dialog";
+import { hasInjuries, relevant, type TeamInjuries } from "@/lib/espn";
+import { useInjuries } from "@/lib/espnQueries";
+import { pickWeek } from "@/lib/groupStats";
 import { fmtOdds } from "@/lib/odds";
 import { colors } from "@/lib/theme";
 import { fmtDate, fmtTime, localDayBounds, offsetLabel, relativeDay, statusEs } from "@/lib/time";
@@ -42,6 +45,7 @@ export default function PicksScreen() {
   const [dayOffset, setDayOffset] = useState(0);
   const [eventId, setEventId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({}); // competitionId → competitorId elegido
+  const [lock, setLock] = useState<string | null>(null); // juego marcado como pick de confianza (vale doble)
   const mode = MODE[league] ?? "week";
 
   // Grupos que aceptan esta liga
@@ -61,6 +65,7 @@ export default function PicksScreen() {
     setEventId(null);
     setDayOffset(0);
     setDrafts({});
+    setLock(null);
   }, [league, groupId]);
 
   // ---- Datos de juegos -------------------------------------------------
@@ -112,6 +117,11 @@ export default function PicksScreen() {
   const lines = useBestMoneylines(compIds);
   const savedMap = useMemo(() => new Map((saved.data ?? []).map((p) => [p.competition_id, p])), [saved.data]);
 
+  const locks = useMyLocks(groupId, userId);
+  const injuries = useInjuries(hasInjuries(league) ? league : undefined);
+  const teamInjuries = (k: Competitor) => injuries.data?.find((t) => !!k.teams?.external_id && t.teamId === k.teams.external_id);
+  const canLock = (g: Game) => !!locks.data && !locks.data.includes(pickWeek(g.comp.starts_at));
+
   const isOpen = (g: Game) => g.comp.status === "scheduled" && Date.parse(g.comp.starts_at) > Date.now();
   const pending = Object.entries(drafts).filter(([cid]) => games.some((g) => g.comp.id === cid && isOpen(g) && !savedMap.has(cid)));
   const openCount = games.filter((g) => isOpen(g) && !savedMap.has(g.comp.id)).length;
@@ -144,11 +154,12 @@ export default function PicksScreen() {
     const n = pending.length;
     const ok = await confirmAsync(
       `¿Guardar ${n} pick${n > 1 ? "s" : ""}?`,
-      `Se guardarán en "${group.name}". Una vez guardados NO podrás cambiarlos.`,
+      `${pending.some(([c]) => c === lock) ? "Incluye tu pick de confianza ⭐ (vale doble). " : ""}Se guardarán en "${group.name}". Una vez guardados NO podrás cambiarlos.`,
       "Guardar 🔒",
     );
     if (!ok) return;
     const rows = pending.map(([competition_id, selection_competitor_id]) => ({
+      ...(competition_id === lock ? { is_lock: true } : {}),
       group_id: groupId, competition_id, pick_type: "winner" as const, selection_competitor_id, odds_price: lines.data?.get(selection_competitor_id) ?? null,
     }));
     const res = await save.mutateAsync(rows).catch((e: Error) => ({ ok: 0, failed: rows.map((r) => ({ competition_id: r.competition_id, message: e.message })) }));
@@ -241,7 +252,8 @@ export default function PicksScreen() {
 
             <View style={{ paddingTop: 8 }}>
               {eventsQ.isLoading ? <Loading /> : games.length ? games.map((g) => (
-                <GameRow key={g.key} game={g} combat={mode === "event"} open={isOpen(g)} saved={savedMap.get(g.comp.id)} draft={drafts[g.comp.id]} lines={lines.data} onChoose={choose} />
+                <GameRow key={g.key} game={g} combat={mode === "event"} open={isOpen(g)} saved={savedMap.get(g.comp.id)} draft={drafts[g.comp.id]} lines={lines.data} onChoose={choose}
+                  injuries={g.sides.map(teamInjuries)} lock={lock === g.comp.id} onLock={canLock(g) ? () => setLock(lock === g.comp.id ? null : g.comp.id) : undefined} />
               )) : eligible.length ? <Empty icon="calendar-outline" title="No hay juegos aquí" subtitle={mode === "day" ? "Prueba con otro día." : "Cuando se publique el calendario aparecerá."} /> : null}
             </View>
           </>
@@ -264,9 +276,10 @@ export default function PicksScreen() {
 }
 
 // ---------------------------------------------------------------------
-function GameRow({ game, combat, open, saved, draft, lines, onChoose }: {
-  game: Game; combat: boolean; open: boolean; saved?: { selection_competitor_id: string | null; status: string; points: number };
+function GameRow({ game, combat, open, saved, draft, lines, onChoose, injuries, lock, onLock }: {
+  game: Game; combat: boolean; open: boolean; saved?: { selection_competitor_id: string | null; status: string; points: number; is_lock?: boolean };
   draft?: string; lines?: Map<string, number>; onChoose: (g: Game, k: Competitor) => void;
+  injuries: (TeamInjuries | undefined)[]; lock: boolean; onLock?: () => void;
 }) {
   const { comp, sides } = game;
   const started = comp.status !== "scheduled";
@@ -281,7 +294,7 @@ function GameRow({ game, combat, open, saved, draft, lines, onChoose }: {
         </Text>
         {comp.status === "live" ? <LiveBadge label={statusEs(comp.status_detail) || "EN VIVO"} /> : null}
         {comp.status === "final" ? <Text style={{ color: colors.textDim, fontWeight: "800", fontSize: 12 }}>{combat ? comp.result_method ?? "Final" : "Final"}</Text> : null}
-        {saved ? <Text style={{ color: colors.win, fontWeight: "900", fontSize: 12, marginLeft: 8 }}>🔒 GUARDADO</Text> : null}
+        {saved ? <Text style={{ color: colors.win, fontWeight: "900", fontSize: 12, marginLeft: 8 }}>{saved.is_lock ? "⭐ x2 · " : ""}🔒 GUARDADO</Text> : null}
         {!saved && started ? <Text style={{ color: colors.textMuted, fontSize: 12, marginLeft: 8 }}>Cerrado</Text> : null}
       </View>
       <View style={{ flexDirection: "row", gap: 10, alignItems: "stretch" }}>
@@ -298,6 +311,7 @@ function GameRow({ game, combat, open, saved, draft, lines, onChoose }: {
               <Text style={{ color: colors.textMuted, fontSize: 11 }}>
                 {k.athletes?.record_summary ?? k.record_summary ?? ""}{!combat ? (i === 0 ? " · Visita" : " · Local") : ""}
               </Text>
+              {open ? <InjuryHint t={injuries[i]} /> : null}
               {started && k.score != null ? <Text style={{ color: colors.text, fontWeight: "900", fontSize: 22 }}>{k.score}</Text> : null}
               {price != null ? <Text style={{ color: price > 0 ? colors.win : colors.textDim, fontWeight: "800", fontSize: 12 }}>{fmtOdds(price)}</Text> : null}
               {sel ? <Text style={{ color: resultColor ?? (saved ? colors.win : colors.primary), fontWeight: "900", fontSize: 11 }}>
@@ -307,11 +321,35 @@ function GameRow({ game, combat, open, saved, draft, lines, onChoose }: {
           );
         })}
       </View>
+      {open && !combat ? (
+        <Pressable onPress={() => router.push(`/event/${game.event.id}`)} hitSlop={6} accessibilityRole="link">
+          <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 12, textAlign: "center" }}>Ver pronóstico, lesionados y estadísticas ›</Text>
+        </Pressable>
+      ) : null}
+      {open && !saved && draft && onLock ? (
+        <Pressable onPress={onLock} style={[st.lock, lock && { borderColor: colors.gold, backgroundColor: "rgba(251,191,36,0.14)" }]} accessibilityRole="button" accessibilityState={{ selected: lock }}>
+          <Ionicons name={lock ? "star" : "star-outline"} size={18} color={colors.gold} />
+          <Text style={{ color: lock ? colors.gold : colors.textDim, fontWeight: "800", fontSize: 12, flex: 1 }}>{lock ? "Tu pick de confianza: vale doble" : "Marcar como pick de confianza (vale doble, 1 por semana)"}</Text>
+        </Pressable>
+      ) : null}
     </Card>
   );
 }
 
+function InjuryHint({ t }: { t?: TeamInjuries }) {
+  const list = relevant(t);
+  const out = list.filter((i) => i.level === "out");
+  const qb = list.find((i) => i.pos === "QB");
+  if (!list.length) return null;
+  return (
+    <Text style={{ color: qb ? colors.loss : colors.push, fontSize: 11, fontWeight: "800", textAlign: "center" }} numberOfLines={2}>
+      🩹 {[out.length ? `${out.length} fuera` : "", list.length - out.length ? `${list.length - out.length} en duda` : ""].filter(Boolean).join(" · ")}{qb ? `\nQB ${qb.name.split(" ").slice(-1)[0]}: ${qb.status.toLowerCase()}` : ""}
+    </Text>
+  );
+}
+
 const st = StyleSheet.create({
+  lock: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   dayNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.card, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border },
   card: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   side: { flex: 1, alignItems: "center", gap: 4, padding: 10, borderRadius: 14, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.cardAlt },

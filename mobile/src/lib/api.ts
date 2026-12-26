@@ -5,6 +5,7 @@ import type {
   AppNotification, Athlete, GameEvent, AthleteHistoryRow, Competition, Group, LeaderboardRow, League, LeagueId, Odds,
   OddsHistory, PickType, Profile, SportEvent, Standing, Team, TeamFormRow, TimelineRow, UfcChampion, UfcRanking, UfcReign, UserPick,
 } from "./types";
+import type { GradedPick } from "./groupStats";
 
 // Los tipos inferidos por supabase-js desde el string de select no coinciden 1:1 con
 // nuestros tipos de dominio (relaciones 1:1 se infieren como arreglos), así que se tipa aquí.
@@ -15,7 +16,7 @@ const unwrap = <T>({ data, error }: { data: unknown; error: { message: string } 
 
 // Selección estándar de un evento con todo lo necesario para pintar tarjetas
 export const EVENT_SELECT = `
-  id, league_id, name, short_name, starts_at, status, season_year, season_type, week, broadcasts,
+  id, external_id, league_id, name, short_name, starts_at, status, season_year, season_type, week, broadcasts,
   venues(id, name, city, state, country, indoor),
   leagues(id, name, short_name, kind, logo_url, color, sort_order),
   competitions(
@@ -23,7 +24,7 @@ export const EVENT_SELECT = `
     status_detail, period, clock, scheduled_rounds, result_method, result_round, result_time, situation, updated_at,
     competitors(
       id, competition_id, team_id, athlete_id, home_away, order_index, score, is_winner, record_summary, linescores, stats, leaders,
-      teams(id, league_id, name, display_name, abbreviation, logo_url, color, alt_color, record_summary),
+      teams(id, external_id, league_id, name, display_name, abbreviation, logo_url, color, alt_color, record_summary),
       athletes(id, league_id, display_name, short_name, headshot_url, flag_url, country, record_summary, weight_class, height, reach, stance, age)
     )
   )`;
@@ -413,6 +414,7 @@ export interface PickInput {
   line?: number | null;
   odds_price?: number | null;
   confidence?: number | null;
+  is_lock?: boolean;
 }
 
 export interface SaveResult {
@@ -436,7 +438,7 @@ export function useSavePicks() {
       return result;
     },
     onSettled: () => {
-      for (const key of ["event_picks", "group_picks", "my_active_picks", "my_picks", "consensus", "leaderboard"]) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ["event_picks", "group_picks", "my_active_picks", "my_picks", "my_locks", "consensus", "leaderboard"]) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -447,10 +449,79 @@ export function useMyPicks(groupId?: string, userId?: string, competitionIds: st
     queryKey: ["my_picks", groupId, userId, competitionIds.join(",")],
     enabled: !!groupId && !!userId && competitionIds.length > 0,
     queryFn: async () =>
-      unwrap<{ id: string; competition_id: string; selection_competitor_id: string | null; status: string; points: number }[]>(
-        await supabase.from("picks").select("id, competition_id, selection_competitor_id, status, points")
+      unwrap<{ id: string; competition_id: string; selection_competitor_id: string | null; status: string; points: number; is_lock?: boolean }[]>(
+        await supabase.from("picks").select("*")
           .eq("group_id", groupId!).eq("user_id", userId!).eq("pick_type", "winner").in("competition_id", competitionIds),
       ),
+  });
+}
+
+/** Semanas en las que ya usé mi pick de confianza. `null` = la base todavía no tiene esta función. */
+export function useMyLocks(groupId?: string, userId?: string) {
+  return useQuery({
+    queryKey: ["my_locks", groupId, userId],
+    enabled: !!groupId && !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("picks").select("lock_week").eq("group_id", groupId!).eq("user_id", userId!).eq("is_lock", true);
+      if (error?.code === "42703" || error?.code === "PGRST204") return null;
+      if (error) throw error;
+      return data.map((r) => String(r.lock_week));
+    },
+  });
+}
+
+/** Todos los picks calificados del grupo (para la tabla semanal, rachas e insignias). */
+export function useGradedPicks(groupId?: string) {
+  return useQuery({
+    queryKey: ["group_graded", groupId],
+    enabled: !!groupId,
+    queryFn: async () => {
+      const out: GradedPick[] = [];
+      for (let from = 0; ; from += 1000) {
+        const rows = unwrap<(Omit<GradedPick, "starts_at"> & { competitions: { starts_at: string } })[]>(
+          await supabase.from("picks").select("*, competitions(starts_at)").eq("group_id", groupId!).neq("status", "pending").order("id").range(from, from + 999),
+        );
+        out.push(...rows.map((r) => ({ user_id: r.user_id, status: r.status, points: Number(r.points), odds_price: r.odds_price, is_lock: r.is_lock, starts_at: r.competitions.starts_at })));
+        if (rows.length < 1000) return out;
+      }
+    },
+  });
+}
+
+// ---------------------------------------------------------------------
+// Quiniela de playoffs
+// ---------------------------------------------------------------------
+export interface GroupBracket { user_id: string; picks: unknown; tiebreak: number; updated_at: string }
+export interface BracketMember { user_id: string; display_name: string; avatar_url: string | null; filled: boolean }
+
+const missing = (e: { code?: string } | null) => !!e && ["42P01", "42883", "PGRST202", "PGRST205"].includes(e.code ?? "");
+
+/** Cuadros visibles del grupo y quién ya llenó el suyo. `null` = la base todavía no tiene esta función. */
+export function useGroupBrackets(groupId?: string, season?: number) {
+  return useQuery({
+    queryKey: ["brackets", groupId, season],
+    enabled: !!groupId && !!season,
+    refetchInterval: 5 * 60_000,
+    queryFn: async () => {
+      const [b, m, l] = await Promise.all([
+        supabase.from("group_brackets").select("user_id, picks, tiebreak, updated_at").eq("group_id", groupId!).eq("season", season!),
+        supabase.rpc("group_bracket_status", { p_group: groupId, p_season: season }),
+        supabase.rpc("bracket_locked", { p_season: season }),
+      ]);
+      if (missing(b.error) || missing(m.error) || missing(l.error)) return null;
+      return { brackets: unwrap<GroupBracket[]>(b), members: unwrap<BracketMember[]>(m), locked: !!unwrap<boolean>(l) };
+    },
+  });
+}
+
+export function useSaveBracket(groupId?: string, season?: number, userId?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { picks: unknown; tiebreak: number }) => {
+      const { error } = await supabase.from("group_brackets").upsert({ group_id: groupId, user_id: userId, season, ...v });
+      if (error) throw new Error(error.code === "42501" ? "Los playoffs ya empezaron: la quiniela está cerrada 🔒" : error.message);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["brackets", groupId, season] }),
   });
 }
 
@@ -548,6 +619,38 @@ export function useFavorites(userId?: string) {
       unwrap<{ team_id: string | null; athlete_id: string | null; league_id: string | null }[]>(
         await supabase.from("favorites").select("team_id, athlete_id, league_id").eq("user_id", userId!),
       ),
+  });
+}
+
+export interface FavoriteItem { kind: "team" | "athlete"; id: string; league_id: LeagueId; name: string; image: string | null }
+
+/** Equipos y deportistas que sigo, con foto, y sus próximos juegos (incluye los de hoy). */
+export function useMyFavorites(userId?: string) {
+  return useQuery({
+    queryKey: ["favorites", userId, "full"],
+    enabled: !!userId,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      type T = { id: string; league_id: LeagueId; name: string; display_name: string; logo_url: string | null };
+      type A = { id: string; league_id: LeagueId; display_name: string; headshot_url: string | null };
+      const favs = unwrap<{ teams: T | null; athletes: A | null }[]>(
+        await supabase.from("favorites").select("teams(id, league_id, name, display_name, logo_url), athletes(id, league_id, display_name, headshot_url)").eq("user_id", userId!).order("created_at"),
+      );
+      const items = favs.flatMap((f): FavoriteItem[] =>
+        f.teams ? [{ kind: "team", id: f.teams.id, league_id: f.teams.league_id, name: f.teams.name || f.teams.display_name, image: f.teams.logo_url }]
+        : f.athletes ? [{ kind: "athlete", id: f.athletes.id, league_id: f.athletes.league_id, name: f.athletes.display_name, image: f.athletes.headshot_url }] : []);
+      if (!items.length) return { items, events: [] as SportEvent[] };
+      const ids = (k: FavoriteItem["kind"]) => items.filter((i) => i.kind === k).map((i) => i.id);
+      const parts = [ids("team").length ? `team_id.in.(${ids("team").join(",")})` : "", ids("athlete").length ? `athlete_id.in.(${ids("athlete").join(",")})` : ""].filter(Boolean);
+      const now = Date.now();
+      const rows = unwrap<{ competitions: { event_id: string; starts_at: string } }[]>(
+        await supabase.from("competitors").select("competitions!inner(event_id, starts_at)").or(parts.join(","))
+          .gte("competitions.starts_at", new Date(now - 12 * 3600_000).toISOString()).lte("competitions.starts_at", new Date(now + 30 * 86400_000).toISOString()).limit(400),
+      );
+      const events = [...new Set(rows.sort((a, b) => a.competitions.starts_at.localeCompare(b.competitions.starts_at)).map((r) => r.competitions.event_id))].slice(0, 12);
+      if (!events.length) return { items, events: [] as SportEvent[] };
+      return { items, events: sortEvents(unwrap<SportEvent[]>(await supabase.from("events").select(EVENT_SELECT).in("id", events).order("starts_at"))) };
+    },
   });
 }
 

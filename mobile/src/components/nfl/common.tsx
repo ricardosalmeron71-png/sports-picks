@@ -1,9 +1,10 @@
 // Piezas compartidas de la sección NFL: segmentos, barras con logos, cabeceras y estados.
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { type ComponentRef, type ReactNode, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { type ComponentRef, type ReactNode, useRef, useState } from "react";
+import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Empty, Loading } from "@/components/ui";
+import type { TeamStats } from "@/lib/nfl";
 import { colors, darkLogo } from "@/lib/theme";
 
 export function Logo({ uri, size = 28 }: { uri: string; size?: number }) {
@@ -111,6 +112,97 @@ export function DivergingBars({ items }: { items: RankItem[] }) {
   );
 }
 
+export interface TabDef<T extends string> { key: T; label: string; icon: keyof typeof Ionicons.glyphMap }
+
+/** Barra de pestañas de una sección (NFL, NBA, MLB, F1). */
+export function TabBar<T extends string>({ tabs, value, onChange }: { tabs: TabDef<T>[]; value: T; onChange: (t: T) => void }) {
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const placed = useRef(false);
+  return (
+    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10, gap: 8 }}>
+      {tabs.map((t) => (
+        <Pressable
+          key={t.key}
+          onPress={() => onChange(t.key)}
+          onLayout={value === t.key ? (e) => {
+            if (placed.current) return;
+            placed.current = true;
+            ref.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 120), animated: false });
+          } : undefined}
+          style={[st.tab, value === t.key && st.chipOn]}
+        >
+          <Ionicons name={t.icon} size={16} color={value === t.key ? colors.bg : colors.primary} />
+          <Text style={[st.tabText, value === t.key && { color: colors.bg }]}>{t.label}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+export interface Metric {
+  key: string;
+  label: string;
+  get: (t: TeamStats) => number;
+  asc?: boolean; // menor es mejor
+  fmt?: (n: number) => string;
+}
+
+/** Ranking de equipos con selector de estadística. */
+export function Ranking({ title, icon, metrics, teams, color, onTeam }: {
+  title: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  metrics: Metric[];
+  teams: TeamStats[];
+  color: string;
+  onTeam: (espnId: string) => void;
+}) {
+  const [key, setKey] = useState(metrics[0].key);
+  const [all, setAll] = useState(false);
+  const m = metrics.find((x) => x.key === key)!;
+  const sorted = [...teams].filter((t) => Number.isFinite(m.get(t))).sort((a, b) => (m.asc ? m.get(a) - m.get(b) : m.get(b) - m.get(a)));
+  const show = m.fmt ?? ((n: number) => Math.round(n).toLocaleString("en-US"));
+  return (
+    <Panel title={title} subtitle={m.asc ? "Menos es mejor" : undefined} icon={icon}>
+      <View style={{ marginHorizontal: -14, marginBottom: 8 }}>
+        <Chips options={metrics.map((x) => ({ key: x.key, label: x.label }))} value={key} onChange={setKey} />
+      </View>
+      <RankBars color={color} items={(all ? sorted : sorted.slice(0, 10)).map((t) => ({
+        key: t.team.id, logo: t.team.logo, label: t.team.abbr, value: m.get(t), display: show(m.get(t)), onPress: () => onTeam(t.team.id),
+      }))} />
+      <Text onPress={() => setAll(!all)} style={{ color: colors.primary, fontWeight: "800", fontSize: 12, textAlign: "center", marginTop: 10 }}>
+        {all ? "Ver solo top 10" : `Ver los ${sorted.length} equipos`}
+      </Text>
+    </Panel>
+  );
+}
+
+/** Dispersión con logos: derecha = más `x`; arriba = menos `y`. Líneas = promedio. */
+export function LogoScatter({ title, subtitle, points }: { title: string; subtitle: string; points: { id: string; logo: string; x: number; y: number }[] }) {
+  const [w, setW] = useState(320);
+  const h = Math.min(w, 380);
+  const pts = points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+  if (!pts.length) return null;
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const avg = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const size = 24;
+  const px = (x: number) => ((x - x0) / Math.max(1e-9, x1 - x0)) * (w - size);
+  const py = (y: number) => ((y - y0) / Math.max(1e-9, y1 - y0)) * (h - size);
+  return (
+    <Panel title={title} subtitle={subtitle} icon="git-compare">
+      <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ height: h }}>
+        <View style={{ position: "absolute", left: px(avg(xs)) + size / 2, top: 0, bottom: 0, width: 1, backgroundColor: colors.border }} />
+        <View style={{ position: "absolute", top: py(avg(ys)) + size / 2, left: 0, right: 0, height: 1, backgroundColor: colors.border }} />
+        <Text style={[nflStyles.muted, { position: "absolute", right: 0, top: 0, color: colors.win, fontWeight: "900" }]}>ÉLITE</Text>
+        <Text style={[nflStyles.muted, { position: "absolute", left: 0, bottom: 0, color: colors.loss, fontWeight: "900" }]}>EN PROBLEMAS</Text>
+        {pts.map((p) => (
+          <View key={p.id} style={{ position: "absolute", left: px(p.x), top: py(p.y) }}><Logo uri={p.logo} size={size} /></View>
+        ))}
+      </View>
+    </Panel>
+  );
+}
+
 export function QueryState({ loading, error, empty, emptyText, children }: {
   loading?: boolean;
   error?: unknown;
@@ -119,7 +211,7 @@ export function QueryState({ loading, error, empty, emptyText, children }: {
   children: ReactNode;
 }) {
   if (loading) return <Loading />;
-  if (error) return <Empty icon="cloud-offline-outline" title="No se pudo cargar de ESPN" subtitle="Revisa tu conexión y vuelve a intentar." />;
+  if (error) return <Empty icon="cloud-offline-outline" title="No se pudieron cargar los datos" subtitle="Revisa tu conexión y vuelve a intentar." />;
   if (empty) return <Empty icon="stats-chart-outline" title={emptyText ?? "Sin datos todavía"} />;
   return <>{children}</>;
 }
@@ -131,6 +223,8 @@ export const nflStyles = StyleSheet.create({
 });
 
 const st = StyleSheet.create({
+  tab: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  tabText: { color: colors.text, fontWeight: "900", fontSize: 13 },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { color: colors.textDim, fontWeight: "800", fontSize: 12 },

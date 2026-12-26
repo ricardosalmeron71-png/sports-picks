@@ -6,8 +6,8 @@ import { Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, V
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EventCard } from "@/components/EventCard";
 import { MyPickCard } from "@/components/PickCards";
-import { Empty, H1, LeaguePill, Loading, SectionTitle } from "@/components/ui";
-import { useEvents, useLeagues, useLiveEvents, useMyActivePicks, useNotifications } from "@/lib/api";
+import { Avatar, Empty, H1, LeaguePill, Loading, SectionTitle } from "@/components/ui";
+import { useEvents, useLeagues, useLiveEvents, useMyActivePicks, useMyFavorites, useNotifications } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { colors } from "@/lib/theme";
 import { dayKey, offsetLabel, relativeDay } from "@/lib/time";
@@ -19,6 +19,7 @@ export default function Home() {
   const leagues = useLeagues();
   const live = useLiveEvents();
   const myPicks = useMyActivePicks(userId);
+  const favs = useMyFavorites(userId);
   const notifs = useNotifications(userId);
   const unread = notifs.data?.filter((n) => !n.read_at).length ?? 0;
 
@@ -32,9 +33,15 @@ export default function Home() {
   const past = useEvents({ ...pastRange, leagues: league ? [league] : undefined, status: ["final"], limit: 120 });
 
   const isLiveNow = (e: SportEvent) => !!e.competitions?.some((c) => c.status === "live");
+  // Los juegos de mis favoritos van primero: en vivo, luego los más próximos
+  const favItems = favs.data?.items ?? [];
+  const favGames = (favs.data?.events ?? [])
+    .filter((e) => (!league || e.league_id === league) && !["canceled", "postponed"].includes(e.status))
+    .sort((a, b) => Number(isLiveNow(b)) - Number(isLiveNow(a)) || Number(a.status === "final") - Number(b.status === "final") || a.starts_at.localeCompare(b.starts_at))
+    .slice(0, 5);
   // Solo lo que se está jugando ahora mismo, lo más reciente primero
   const liveList = (live.data ?? [])
-    .filter((e) => isLiveNow(e) && (!league || e.league_id === league))
+    .filter((e) => isLiveNow(e) && (!league || e.league_id === league) && !favGames.some((f) => f.id === e.id))
     .sort((a, b) => b.starts_at.localeCompare(a.starts_at));
   const sections = useMemo(() => {
     const groups = new Map<string, SportEvent[]>();
@@ -59,6 +66,7 @@ export default function Home() {
     live.refetch();
     myPicks.refetch();
     past.refetch();
+    favs.refetch();
   };
 
   const activePicks = (myPicks.data ?? []).filter((p) => p.competitions.status === "live" || Date.parse(p.competitions.starts_at) - Date.now() < 86400_000);
@@ -104,9 +112,30 @@ export default function Home() {
               </>
             ) : null}
 
+            {favs.data ? (
+              <>
+                <SectionTitle title="Mis favoritos" icon="star" />
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 12 }}>
+                  {favItems.map((f) => (
+                    <Pressable key={f.id} onPress={() => router.push(f.kind === "team" ? `/team/${f.id}` : `/athlete/${f.id}`)} style={st.fav}>
+                      <Avatar uri={f.image} name={f.name} size={52} />
+                      <Text style={st.favName} numberOfLines={1}>{f.kind === "athlete" ? f.name.split(" ").slice(-1)[0] : f.name}</Text>
+                    </Pressable>
+                  ))}
+                  <Pressable onPress={() => router.push("/search")} style={st.fav} accessibilityLabel="Agregar favoritos">
+                    <View style={st.favAdd}><Ionicons name="add" size={26} color={colors.primary} /></View>
+                    <Text style={st.favName}>Agregar</Text>
+                  </Pressable>
+                </ScrollView>
+                {!favItems.length ? <Text style={st.hint}>Busca a tu equipo, peleador o piloto y toca la ⭐ en su ficha: sus juegos saldrán aquí primero.</Text>
+                  : !favGames.length ? <Text style={st.hint}>Tus favoritos no tienen juegos programados en los próximos 30 días.</Text> : null}
+                {favGames.map((e) => <EventCard key={`fav-${e.id}`} event={e} />)}
+              </>
+            ) : null}
+
             <SectionTitle title={`En vivo ahora${liveList.length ? ` (${liveList.length})` : ""}`} icon="radio" />
             {live.isLoading ? <Loading /> : liveList.length ? liveList.map((e) => <EventCard key={e.id} event={e} />) : (
-              <Text style={{ color: colors.textMuted, paddingHorizontal: 16 }}>No hay eventos en vivo en este momento.</Text>
+              <Text style={{ color: colors.textMuted, paddingHorizontal: 16 }}>{favGames.some(isLiveNow) ? "No hay más eventos en vivo." : "No hay eventos en vivo en este momento."}</Text>
             )}
           </View>
         }
@@ -129,6 +158,10 @@ export default function Home() {
 
 const st = StyleSheet.create({
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14 },
+  fav: { width: 62, alignItems: "center", gap: 5 },
+  favName: { color: colors.textDim, fontSize: 11, fontWeight: "700" },
+  favAdd: { width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  hint: { color: colors.textMuted, paddingHorizontal: 16, paddingBottom: 6, fontSize: 13, lineHeight: 19 },
   badge: { position: "absolute", top: -6, right: -8, backgroundColor: colors.live, borderRadius: 9, minWidth: 18, height: 18, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
   badgeText: { color: "#fff", fontSize: 10, fontWeight: "900" },
 });

@@ -1,10 +1,11 @@
 // Liga: calendario (próximos/resultados), clasificación, equipos o peleadores/pilotos
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Bars } from "@/components/Charts";
 import { EventCard } from "@/components/EventCard";
+import { NflIntro } from "@/components/nfl/intro/NflIntro";
 import { NflHub } from "@/components/nfl/NflHub";
 import { UfcChampionsView, UfcHistoryView, UfcRankingsView } from "@/components/UfcData";
 import { Avatar, Card, Chip, Empty, Loading, SectionTitle, TeamLogo } from "@/components/ui";
@@ -15,7 +16,10 @@ import type { LeagueId, Standing } from "@/lib/types";
 type Tab = "upcoming" | "results" | "standings" | "roster";
 
 export default function LeagueScreen() {
-  const { id } = useLocalSearchParams<{ id: LeagueId }>();
+  const { id, team } = useLocalSearchParams<{ id: LeagueId; team?: string }>();
+  // Animación al entrar a la NFL; no sale si vienes directo a consultar un equipo
+  const [intro, setIntro] = useState(id === "nfl" && !team);
+  const endIntro = useCallback(() => setIntro(false), []);
   const leagues = useLeagues();
   const league = leagues.data?.find((l) => l.id === id);
   const [tab, setTab] = useState<Tab>("upcoming");
@@ -37,6 +41,7 @@ export default function LeagueScreen() {
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <Stack.Screen options={{ title: "NFL Central" }} />
         <NflHub />
+        {intro ? <NflIntro onDone={endIntro} /> : null}
       </View>
     );
   }

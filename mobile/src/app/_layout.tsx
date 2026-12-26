@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Intro } from "@/components/Intro";
 import { useProfile } from "@/lib/api";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { registerForPush, useNotificationRouting } from "@/lib/notifications";
@@ -112,6 +113,7 @@ export default function RootLayout() {
         <AuthProvider>
           <StatusBar style="light" />
           {isConfigured ? <Gate /> : <NotConfigured />}
+          <Intro />
         </AuthProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

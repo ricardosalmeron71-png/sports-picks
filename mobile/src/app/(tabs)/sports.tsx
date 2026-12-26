@@ -8,13 +8,19 @@ import { useLeagues } from "@/lib/api";
 import { colors, leagueColor, leagueEmoji } from "@/lib/theme";
 
 const BLURB: Record<string, string> = {
-  nfl: "Juegos, standings por división, rosters y momios",
+  nfl: "NFL Central: partidos, playoffs, divisiones, gráficas e historia",
   nba: "Marcador en vivo, líderes y clasificación por conferencia",
   mlb: "Entradas en vivo, cuenta, bases y temporada",
   ufc: "Carteleras actuales y próximas, récords e historial de peleas",
   boxing: "Peleas próximas y resultados",
   f1: "Grandes Premios, sesiones, podios y campeonato de pilotos",
 };
+
+const NFL_LINKS = [
+  { tab: "road", label: "🏆 Playoffs" },
+  { tab: "standings", label: "📋 Divisiones" },
+  { tab: "dashboard", label: "📊 Dashboard" },
+];
 
 export default function Sports() {
   const { data, isLoading } = useLeagues();
@@ -37,6 +43,15 @@ export default function Sports() {
                   <Text style={st.blurb}>{BLURB[l.id]}</Text>
                 </View>
               </Gradient>
+              {l.id === "nfl" ? (
+                <View style={st.quick}>
+                  {NFL_LINKS.map((q) => (
+                    <Pressable key={q.tab} onPress={() => router.push(`/league/nfl?tab=${q.tab}`)} style={st.quickBtn}>
+                      <Text style={st.quickText}>{q.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
             </Pressable>
           );
         })}
@@ -46,6 +61,9 @@ export default function Sports() {
 }
 
 const st = StyleSheet.create({
+  quick: { flexDirection: "row", gap: 8, marginTop: 8 },
+  quickBtn: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  quickText: { color: colors.text, fontWeight: "800", fontSize: 12 },
   card: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
   logo: { width: 70, height: 70, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.9)", alignItems: "center", justifyContent: "center" },
   title: { color: colors.text, fontSize: 22, fontWeight: "900" },

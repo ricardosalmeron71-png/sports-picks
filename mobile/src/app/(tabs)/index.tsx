@@ -28,6 +28,8 @@ export default function Home() {
     return { from, to };
   }, []);
   const upcoming = useEvents({ ...range, leagues: league ? [league] : undefined, status: ["scheduled", "live", "final", "delayed"] });
+  const pastRange = useMemo(() => ({ from: new Date(Date.now() - 5 * 86400_000).toISOString(), to: new Date().toISOString() }), []);
+  const past = useEvents({ ...pastRange, leagues: league ? [league] : undefined, status: ["final"], limit: 120 });
 
   const isLiveNow = (e: SportEvent) => !!e.competitions?.some((c) => c.status === "live");
   // Solo lo que se está jugando ahora mismo, lo más reciente primero
@@ -45,11 +47,18 @@ export default function Home() {
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, data]) => ({ title: relativeDay(data[0].starts_at), key: k, data }));
   }, [upcoming.data]);
 
+  // Terminados antes de hoy (los de hoy ya salen en "Hoy"), lo más reciente primero
+  const results = (past.data ?? [])
+    .filter((e) => dayKey(e.starts_at) !== dayKey(new Date()))
+    .sort((a, b) => b.starts_at.localeCompare(a.starts_at))
+    .slice(0, 10);
+
   const refreshing = upcoming.isRefetching || live.isRefetching;
   const onRefresh = () => {
     upcoming.refetch();
     live.refetch();
     myPicks.refetch();
+    past.refetch();
   };
 
   const activePicks = (myPicks.data ?? []).filter((p) => p.competitions.status === "live" || Date.parse(p.competitions.starts_at) - Date.now() < 86400_000);
@@ -103,6 +112,14 @@ export default function Home() {
         }
         renderSectionHeader={({ section }) => <SectionTitle title={section.title} icon="calendar" />}
         renderItem={({ item }) => <EventCard event={item} />}
+        ListFooterComponent={
+          results.length ? (
+            <View>
+              <SectionTitle title="Resultados y highlights" icon="logo-youtube" />
+              {results.map((e) => <EventCard key={e.id} event={e} />)}
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={upcoming.isLoading ? <Loading /> : <Empty title="Sin eventos próximos" subtitle="Cuando el backend sincronice el calendario aparecerán aquí." />}
         contentContainerStyle={{ paddingBottom: 40 }}
       />

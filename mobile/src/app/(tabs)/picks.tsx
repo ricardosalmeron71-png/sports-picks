@@ -128,6 +128,17 @@ export default function PicksScreen() {
     setDrafts(next);
   };
 
+  // Momio más bajo = favorito (-200 es más favorito que +150)
+  const pickFavorites = () => {
+    const next: Record<string, string> = { ...drafts };
+    for (const g of games) {
+      const [a, b] = g.sides;
+      const pa = lines.data?.get(a.id), pb = lines.data?.get(b.id);
+      if (isOpen(g) && !savedMap.has(g.comp.id) && pa != null && pb != null && pa !== pb) next[g.comp.id] = pa < pb ? a.id : b.id;
+    }
+    setDrafts(next);
+  };
+
   const saveAll = async () => {
     if (!groupId || !group) return showAlert("Sin grupo", "Crea o únete a un grupo para hacer picks.");
     const n = pending.length;
@@ -218,8 +229,9 @@ export default function PicksScreen() {
                     </Text>
                     {openCount > 0 ? (
                       <View style={{ flexDirection: "row", gap: 6 }}>
-                        <Chip label="Todos visitante" onPress={() => pickAll(0)} />
-                        <Chip label="Todos local" onPress={() => pickAll(1)} />
+                        {lines.data?.size ? <Chip label="⭐ Favoritos" onPress={pickFavorites} /> : null}
+                        {mode !== "event" ? <Chip label="Visitantes" onPress={() => pickAll(0)} /> : null}
+                        {mode !== "event" ? <Chip label="Locales" onPress={() => pickAll(1)} /> : null}
                       </View>
                     ) : null}
                   </View>

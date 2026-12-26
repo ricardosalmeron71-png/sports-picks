@@ -23,6 +23,9 @@ export const colors = {
 // Paleta categórica para series en gráficos (validada para fondo oscuro)
 export const series = ["#22D3EE", "#A78BFA", "#F472B6", "#FBBF24", "#34D399", "#FB923C", "#60A5FA", "#F87171"];
 
+/** Logos de ESPN en su versión para fondo oscuro (NYG, Jets o Cowboys no se ven con el normal). */
+export const darkLogo = (uri: string) => uri.replace(/(\/teamlogos\/(?:nfl|nba|mlb)\/)500\//, "$1500-dark/");
+
 export const leagueColor: Record<string, string> = {
   nfl: "#3B82F6",
   nba: "#F97316",

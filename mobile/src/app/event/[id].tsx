@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Donut, TrendChart } from "@/components/Charts";
 import { competitorImage, competitorName, mainCompetition } from "@/components/EventCard";
 import { FightStats } from "@/components/FightStats";
+import { HighlightsButton } from "@/components/Highlights";
 import { PlaysFeed } from "@/components/PlaysFeed";
 import { Avatar, Button, Card, Chip, Dim, Empty, FormDots, LiveBadge, Loading, SectionTitle, StatusPill, TeamLogo } from "@/components/ui";
 import {
@@ -16,6 +17,7 @@ import { confirmAsync, showAlert } from "@/lib/dialog";
 import { bookName, fmtLine, fmtOdds, noVig, pct } from "@/lib/odds";
 import { colors, hex, leagueColor, leagueEmoji, series } from "@/lib/theme";
 import { countdown, fmtDateLong, fmtTime, offsetLabel, statusEs } from "@/lib/time";
+import { eventHighlightQuery } from "@/lib/youtube";
 import type { Competition, Competitor, Odds, PickType, SportEvent } from "@/lib/types";
 
 export default function EventScreen() {
@@ -36,6 +38,11 @@ export default function EventScreen() {
     <ScrollView ref={scrollRef} style={{ backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 60 }}>
       <Stack.Screen options={{ title: event.leagues?.short_name ?? "" }} />
       <Hero event={event} comp={comp} />
+      {comp?.status === "final" ? (
+        <View style={{ marginHorizontal: 16, marginTop: 12 }}>
+          <HighlightsButton label="Ver highlights en YouTube" query={eventHighlightQuery(event, comp)} />
+        </View>
+      ) : null}
 
       {kind === "combat" && comp ? <FightStats comp={comp} /> : null}
       {kind === "combat" ? <FightCard event={event} selectedId={comp?.id} onSelect={(id) => { setSelectedId(id); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} /> : null}

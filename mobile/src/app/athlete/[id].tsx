@@ -5,12 +5,14 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Bars, Donut, TrendChart } from "@/components/Charts";
 import { EventCard } from "@/components/EventCard";
+import { HighlightsIcon } from "@/components/Highlights";
 import { divisionEs, fmtDay, fmtDuration } from "@/components/UfcData";
 import { Avatar, Card, Chip, Empty, Gradient, KPI, Loading, SectionTitle, TeamLogo } from "@/components/ui";
 import { useAthlete, useAthleteHistory, useAthleteTitles, useFavorites, useToggleFavorite, useUpcomingFor } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { colors, hex, leagueColor, series } from "@/lib/theme";
 import { fmtDate } from "@/lib/time";
+import { highlightQuery } from "@/lib/youtube";
 import type { Athlete } from "@/lib/types";
 
 const parseWL = (s?: string) => {
@@ -118,6 +120,14 @@ export default function AthleteScreen() {
                     <Text style={{ color: colors.textMuted, fontSize: 11 }}>{h.result_round ? `R${h.result_round} ${h.result_time ?? ""}` : ""}</Text>
                   </View>
                 ) : null}
+                <HighlightsIcon query={highlightQuery({
+                  league: a.league_id,
+                  away: combat ? a.display_name : undefined,
+                  home: combat ? h.opponent_name ?? undefined : undefined,
+                  event: h.event_name,
+                  extra: combat ? undefined : h.label ?? undefined,
+                  date: h.starts_at,
+                })} />
               </View>
             </Card>
           )) : <Empty icon="time-outline" title="Sin historial en la base de datos" subtitle="Se llena con la sincronización de carteleras (backfill)." />}

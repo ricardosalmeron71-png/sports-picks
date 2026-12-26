@@ -5,6 +5,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors, hex, leagueColor, leagueEmoji } from "@/lib/theme";
 import { countdown, fmtDate, fmtTime, offsetLabel, statusEs } from "@/lib/time";
 import type { Competition, Competitor, SportEvent } from "@/lib/types";
+import { eventHighlightQuery } from "@/lib/youtube";
+import { HighlightsButton } from "./Highlights";
 import { Avatar, Card, LiveBadge, TeamLogo } from "./ui";
 
 export function competitorName(k?: Competitor, short = false) {
@@ -177,6 +179,12 @@ export function EventCard({ event, compact }: { event: SportEvent; compact?: boo
           <Text style={[st.record, { marginTop: 6 }]}>Sesión: {c.label ?? "—"}</Text>
           <Podium c={c} />
         </>
+      ) : null}
+
+      {!compact && c?.status === "final" ? (
+        <View style={{ marginTop: 10 }}>
+          <HighlightsButton compact label="Highlights en YouTube" query={eventHighlightQuery(event, c)} />
+        </View>
       ) : null}
 
       {!compact ? (

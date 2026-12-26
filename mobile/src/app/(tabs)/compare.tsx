@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Radar } from "@/components/Charts";
 import { Avatar, Card, Chip, CompareBar, Dim, FormDots, H1, SectionTitle, TeamLogo } from "@/components/ui";
 import { searchAll, useAthlete, useHeadToHead, useTeam, useTeamForm } from "@/lib/api";
+import { useNflNow, useNflTeamStats } from "@/lib/nflQueries";
 import { colors, series } from "@/lib/theme";
 import type { Athlete, Team } from "@/lib/types";
 
@@ -47,8 +48,8 @@ export default function Compare() {
             <Chip label="Jugadores / Peleadores / Pilotos" active={kind === "athlete"} onPress={() => { setKind("athlete"); setA(undefined); setB(undefined); }} />
           </View>
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Picker kind={kind} id={a} onPick={setA} color={series[0]} />
-            <Picker kind={kind} id={b} onPick={setB} color={series[1]} />
+            <Picker kind={kind} id={a} otherId={b} onPick={setA} color={series[0]} />
+            <Picker kind={kind} id={b} otherId={a} onPick={setB} color={series[1]} />
           </View>
         </View>
         {a && b ? (kind === "team" ? <TeamCompare a={a} b={b} /> : <AthleteCompare a={a} b={b} />) : (
@@ -59,7 +60,10 @@ export default function Compare() {
   );
 }
 
-function Picker({ kind, id, onPick, color }: { kind: Kind; id?: string; onPick: (id?: string) => void; color: string }) {
+function Picker({ kind, id, otherId, onPick, color }: { kind: Kind; id?: string; otherId?: string; onPick: (id?: string) => void; color: string }) {
+  const otherTeam = useTeam(kind === "team" ? otherId : undefined);
+  const otherAth = useAthlete(kind === "athlete" ? otherId : undefined);
+  const league = (kind === "team" ? otherTeam.data : otherAth.data)?.league_id;
   const team = useTeam(kind === "team" ? id : undefined);
   const ath = useAthlete(kind === "athlete" ? id : undefined);
   const [q, setQ] = useState("");
@@ -68,13 +72,18 @@ function Picker({ kind, id, onPick, color }: { kind: Kind; id?: string; onPick: 
   useEffect(() => {
     if (q.trim().length < 2) return setResults([]);
     const t = setTimeout(async () => {
-      const r = await searchAll(q);
+      const all = await searchAll(q);
+      // Si ya hay uno elegido, solo se muestran rivales de su misma liga
+      const r = {
+        teams: all.teams.filter((t) => !league || t.league_id === league),
+        athletes: all.athletes.filter((x) => !league || x.league_id === league),
+      };
       setResults(kind === "team"
         ? r.teams.map((t) => ({ id: t.id!, name: t.display_name!, img: t.logo_url ?? null, sub: t.league_id!.toUpperCase() }))
         : r.athletes.map((x) => ({ id: x.id!, name: x.display_name!, img: x.headshot_url ?? null, sub: `${x.league_id?.toUpperCase()} · ${x.position ?? x.weight_class ?? ""}` })));
     }, 250);
     return () => clearTimeout(t);
-  }, [q, kind]);
+  }, [q, kind, league]);
 
   const selected = kind === "team" ? team.data : ath.data;
   if (id && selected) {
@@ -147,6 +156,7 @@ function TeamCompare({ a, b }: { a: string; b: string }) {
           </Card>
         </>
       ) : null}
+      {ta.league_id === "nfl" && tb.league_id === "nfl" ? <NflStatsCompare a={ta} b={tb} /> : null}
       {common.length ? (
         <>
           <SectionTitle title={`Temporada · ${cat}`} icon="stats-chart" />
@@ -160,6 +170,43 @@ function TeamCompare({ a, b }: { a: string; b: string }) {
           </Card>
         </>
       ) : null}
+    </>
+  );
+}
+
+const NFL_METRICS: { label: string; side: "own" | "opp"; key: string; lower?: boolean; signed?: boolean }[] = [
+  { label: "Puntos anotados por juego", side: "own", key: "passing.totalPointsPerGame" },
+  { label: "Yardas totales por juego", side: "own", key: "passing.yardsPerGame" },
+  { label: "Yardas de pase por juego", side: "own", key: "passing.netPassingYardsPerGame" },
+  { label: "Yardas por tierra por juego", side: "own", key: "rushing.rushingYardsPerGame" },
+  { label: "3ra oportunidad %", side: "own", key: "miscellaneous.thirdDownConvPct" },
+  { label: "Puntos permitidos por juego", side: "opp", key: "passing.totalPointsPerGame", lower: true },
+  { label: "Yardas permitidas por juego", side: "opp", key: "passing.yardsPerGame", lower: true },
+  { label: "Capturas logradas", side: "opp", key: "passing.sacks" },
+  { label: "Balones robados", side: "own", key: "miscellaneous.totalTakeaways" },
+  { label: "Diferencia de balones", side: "own", key: "miscellaneous.turnOverDifferential", signed: true },
+];
+
+/** Ofensiva y defensiva de la temporada NFL, directo de ESPN. */
+function NflStatsCompare({ a, b }: { a: Team; b: Team }) {
+  const now = useNflNow();
+  const stats = useNflTeamStats(now.data?.season);
+  const find = (t: Team) => stats.data?.find((s) => s.team.id === (t as { external_id?: string }).external_id);
+  const x = find(a), y = find(b);
+  if (!x || !y) return null;
+  return (
+    <>
+      <SectionTitle title={`Ofensiva y defensiva ${now.data?.season}`} icon="american-football" />
+      <Card style={{ marginHorizontal: 16 }}>
+        {NFL_METRICS.map((m) => {
+          const va = x[m.side][m.key], vb = y[m.side][m.key];
+          if (!Number.isFinite(va) || !Number.isFinite(vb)) return null;
+          const f = (n: number) => `${m.signed && n > 0 ? "+" : ""}${Number.isInteger(n) ? n : n.toFixed(1)}`;
+          // La diferencia de balones puede ser negativa: la barra se desplaza para comparar
+          const base = m.signed ? Math.min(va, vb, 0) - 1 : 0;
+          return <CompareBar key={m.label} label={m.label} a={va - base} b={vb - base} aLabel={f(va)} bLabel={f(vb)} lowerIsBetter={m.lower} aColor={series[0]} bColor={series[1]} />;
+        })}
+      </Card>
     </>
   );
 }

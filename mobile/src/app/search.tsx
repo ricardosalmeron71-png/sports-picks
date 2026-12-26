@@ -9,10 +9,19 @@ import type { Athlete, Team } from "@/lib/types";
 export default function Search() {
   const [q, setQ] = useState("");
   const [res, setRes] = useState<{ teams: Partial<Team>[]; athletes: Partial<Athlete>[] }>({ teams: [], athletes: [] });
+  const [done, setDone] = useState("");
   useEffect(() => {
     if (q.trim().length < 2) return setRes({ teams: [], athletes: [] });
-    const t = setTimeout(() => searchAll(q).then(setRes), 250);
-    return () => clearTimeout(t);
+    let stale = false;
+    const t = setTimeout(() => searchAll(q).then((r) => {
+      if (stale) return;
+      setRes(r);
+      setDone(q);
+    }).catch(() => {}), 250);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
   }, [q]);
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
@@ -37,7 +46,7 @@ export default function Search() {
           <Text>{leagueEmoji[a.league_id ?? ""]}</Text>
         </Pressable>
       ))}
-      {q.length >= 2 && !res.teams.length && !res.athletes.length ? <Empty icon="search" title="Sin resultados" /> : null}
+      {q.length >= 2 && done === q && !res.teams.length && !res.athletes.length ? <Empty icon="search" title="Sin resultados" /> : null}
     </ScrollView>
   );
 }

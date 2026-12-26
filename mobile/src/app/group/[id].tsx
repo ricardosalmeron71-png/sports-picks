@@ -9,6 +9,7 @@ import { InviteCard } from "@/components/InviteCard";
 import { Avatar, Button, Card, Chip, Empty, Gradient, KPI, Loading, SectionTitle } from "@/components/ui";
 import { useGroup, useGroupMessages, useGroupPicks, useLeaderboard, useTimeline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { showAlert } from "@/lib/dialog";
 import { useGroupRealtime } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
 import { colors, leagueEmoji, series } from "@/lib/theme";
@@ -179,7 +180,11 @@ function Chat({ groupId }: { groupId: string }) {
     const body = text.trim();
     if (!body) return;
     setText("");
-    await supabase.from("group_messages").insert({ group_id: groupId, user_id: userId, body });
+    const { error } = await supabase.from("group_messages").insert({ group_id: groupId, user_id: userId, body });
+    if (error) {
+      setText((t) => t || body);
+      showAlert("No se envió el mensaje", error.message);
+    }
   };
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={100}>

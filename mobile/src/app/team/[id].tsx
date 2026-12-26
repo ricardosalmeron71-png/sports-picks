@@ -5,11 +5,13 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Bars } from "@/components/Charts";
 import { EventCard } from "@/components/EventCard";
+import { HighlightsIcon } from "@/components/Highlights";
 import { Avatar, Card, Chip, FormDots, Gradient, KPI, Loading, SectionTitle, TeamLogo } from "@/components/ui";
 import { useFavorites, useRoster, useTeam, useTeamForm, useToggleFavorite, useUpcomingFor } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { colors, hex } from "@/lib/theme";
 import { fmtDate } from "@/lib/time";
+import { highlightQuery } from "@/lib/youtube";
 
 export default function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,9 +50,12 @@ export default function TeamScreen() {
         <TeamLogo uri={t.logo_url} name={t.abbreviation} size={96} />
         <Text style={st.name}>{t.display_name}</Text>
         <Text style={{ color: colors.textDim }}>{t.record_summary ?? s.overall ?? ""}{s.playoffSeed ? ` · Sembrado #${s.playoffSeed}` : ""}</Text>
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 8 }}>
           <Chip label="⭐ Seguir" active={isFav} onPress={() => toggle.mutate({ kind: "team", id: t.id, on: !isFav })} />
           <Chip label="⚖️ Comparar" onPress={() => router.push(`/compare?a=${t.id}&kind=team`)} />
+          {t.league_id === "nfl" ? (
+            <Chip label="🏆 Camino al Super Bowl" onPress={() => router.push(`/league/nfl?tab=road&team=${(t as { external_id?: string }).external_id ?? ""}`)} />
+          ) : null}
         </View>
       </Gradient>
 
@@ -89,6 +94,7 @@ export default function TeamScreen() {
                 <TeamLogo uri={r.opponent_logo} name={r.opponent_name} size={20} />
                 <Text style={{ color: colors.text, flex: 1, fontSize: 13 }} numberOfLines={1}>{r.opponent_name}</Text>
                 <Text style={{ color: colors.text, fontWeight: "800" }}>{r.team_score}-{r.opp_score}</Text>
+                <HighlightsIcon query={highlightQuery({ league: t.league_id, away: t.display_name, home: r.opponent_name ?? undefined, date: r.starts_at })} />
               </Pressable>
             ))}
           </Card>

@@ -5,7 +5,9 @@ const DIAS_LARGO = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viern
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 let OFFSET_MIN = -420; // UTC-7
-export const setUtcOffset = (minutes: number) => (OFFSET_MIN = minutes);
+export const setUtcOffset = (minutes: number) => {
+  if (Number.isFinite(minutes)) OFFSET_MIN = minutes;
+};
 export const getUtcOffset = () => OFFSET_MIN;
 
 export function offsetLabel(min = OFFSET_MIN) {

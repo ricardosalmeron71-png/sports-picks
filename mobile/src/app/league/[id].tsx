@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Bars } from "@/components/Charts";
 import { EventCard } from "@/components/EventCard";
+import { NflHub } from "@/components/nfl/NflHub";
 import { UfcChampionsView, UfcHistoryView, UfcRankingsView } from "@/components/UfcData";
 import { Avatar, Card, Chip, Empty, Loading, SectionTitle, TeamLogo } from "@/components/ui";
 import { useAthleteSearch, useEvents, useLeagueAthletes, useLeagues, useStandings, useTeams } from "@/lib/api";
@@ -30,6 +31,15 @@ export default function LeagueScreen() {
     { key: "standings", label: kind === "racing" ? "Campeonato" : "Clasificación" },
     { key: "roster", label: kind === "team" ? "Equipos" : kind === "combat" ? "Peleadores" : "Pilotos" },
   ];
+
+  if (id === "nfl") {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <Stack.Screen options={{ title: "NFL Central" }} />
+        <NflHub />
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>

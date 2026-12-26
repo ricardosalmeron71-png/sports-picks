@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from "react-native";
-import { colors, hex, leagueColor, leagueEmoji, radius } from "@/lib/theme";
+import { colors, hex, leagueColor, leagueEmoji, radius, darkLogo } from "@/lib/theme";
 
 export function Screen({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flex: 1, backgroundColor: colors.bg }, style]}>{children}</View>;
@@ -62,7 +62,7 @@ export function Avatar({ uri, name, size = 40, color, rounded = true, contain = 
 }
 
 export function TeamLogo({ uri, name, size = 36 }: { uri?: string | null; name?: string | null; size?: number }) {
-  return <Avatar uri={uri} name={name} size={size} rounded={false} contain />;
+  return <Avatar uri={uri ? darkLogo(uri) : uri} name={name} size={size} rounded={false} contain />;
 }
 
 export function LeaguePill({ id, label, active, onPress, logo }: { id: string; label: string; active?: boolean; onPress?: () => void; logo?: string | null }) {

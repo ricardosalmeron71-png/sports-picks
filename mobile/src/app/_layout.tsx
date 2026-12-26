@@ -84,6 +84,7 @@ function Gate() {
       <Stack.Screen name="group/new" options={{ title: "Nuevo grupo", presentation: "modal" }} />
       <Stack.Screen name="group/join" options={{ title: "Unirme a un grupo", presentation: "modal" }} />
       <Stack.Screen name="notifications" options={{ title: "Notificaciones" }} />
+      <Stack.Screen name="news/[id]" options={{ title: "Noticia" }} />
       <Stack.Screen name="search" options={{ title: "Buscar", presentation: "modal" }} />
     </Stack>
       {update.ready ? (

@@ -17,6 +17,7 @@ self.addEventListener("push", (event) => {
       body: data.body || "",
       icon: BASE + "/icon-192.png",
       badge: BASE + "/icon-192.png",
+      image: (data.data && data.data.image) || undefined,
       tag: data.tag || undefined,
       data: data.data || {},
     }),

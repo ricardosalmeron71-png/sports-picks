@@ -17,15 +17,26 @@ import type { Profile } from "@/lib/types";
 import { disableWebPush, enableWebPush, getWebPushState, type WebPushState } from "@/lib/webpush";
 
 const OFFSETS = [-480, -420, -360, -300, -240, 0, 60];
-const NOTIFS: { key: keyof Profile; label: string; desc: string }[] = [
-  { key: "notify_game_start", label: "Inicio de juego", desc: "Cuando empieza un juego donde tienes pick" },
-  { key: "notify_lead_change", label: "Cambio de líder", desc: "En el último cuarto / últimas entradas" },
-  { key: "notify_plays", label: "Jugadas de la NFL", desc: "Touchdowns, goles de campo, safeties, intercepciones y fumbles de tus juegos" },
-  { key: "notify_chat", label: "Mensajes del chat", desc: "Cuando alguien escribe en tus grupos" },
-  { key: "notify_pick_result", label: "Resultado de mis picks", desc: "Ganado, perdido o push al terminar" },
-  { key: "notify_final", label: "Finales de mis favoritos", desc: "Marcador final de equipos/atletas que sigues" },
-  { key: "notify_favorites", label: "Mis favoritos en vivo", desc: "Cuando juegan los que sigues" },
-  { key: "notify_group", label: "Actividad de grupos", desc: "Nuevos miembros y avisos" },
+type NotifKey = Extract<keyof Profile, `notify_${string}`>;
+const NOTIFS: { title: string; items: { key: NotifKey; label: string; desc: string }[] }[] = [
+  { title: "⭐ Mis favoritos", items: [
+    { key: "notify_news", label: "Noticias", desc: "De tus equipos, peleadores y pilotos, en español" },
+    { key: "notify_injuries", label: "Lesiones", desc: "Quién queda fuera, en duda o regresa (NFL, NBA y MLB)" },
+    { key: "notify_reminder", label: "Recordatorio y cambios de horario", desc: "Una hora antes de que jueguen, y si cambia, se pospone o se cancela" },
+    { key: "notify_favorites", label: "Juegos de mis favoritos", desc: "Apagado: solo te aviso de los juegos donde tienes pick" },
+  ] },
+  { title: "🔴 En vivo", items: [
+    { key: "notify_game_start", label: "Inicio de juego", desc: "Cuando empieza un juego de tus favoritos o con pick" },
+    { key: "notify_plays", label: "Jugadas de la NFL", desc: "Touchdowns, goles de campo, safeties, intercepciones y fumbles" },
+    { key: "notify_scores", label: "Carreras y cuartos", desc: "Cada carrera en MLB y el marcador al terminar cada cuarto en NBA" },
+    { key: "notify_lead_change", label: "Cambio de líder", desc: "En el último cuarto o las últimas entradas" },
+    { key: "notify_final", label: "Marcador final", desc: "De los equipos, peleadores y pilotos que sigues" },
+  ] },
+  { title: "🏆 Picks y grupos", items: [
+    { key: "notify_pick_result", label: "Resultado de mis picks", desc: "Ganado, perdido o empatado al terminar" },
+    { key: "notify_group", label: "Actividad de grupos", desc: "Nuevos miembros, campeón de la semana y cierre de la quiniela" },
+    { key: "notify_chat", label: "Mensajes del chat", desc: "Cuando alguien escribe en tus grupos" },
+  ] },
 ];
 
 export default function ProfileTab() {
@@ -133,18 +144,24 @@ export default function ProfileTab() {
             </Text>
           ) : null}
         </Card>
-        <Card style={{ marginHorizontal: 16, paddingVertical: 4 }}>
-          {NOTIFS.map((n) => (
-            <View key={n.key} style={st.row}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: "700" }}>{n.label}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>{n.desc}</Text>
-              </View>
-              <Switch value={!!p?.[n.key]} onValueChange={(v) => set({ [n.key]: v } as Partial<Profile>)}
-                trackColor={{ true: colors.primaryDim, false: colors.cardAlt }} thumbColor={p?.[n.key] ? colors.primary : colors.textMuted} />
-            </View>
-          ))}
-        </Card>
+        {NOTIFS.map((g) => {
+          const items = g.items.filter((n) => p?.[n.key] !== undefined); // los nuevos aparecen cuando la base ya los tiene
+          return items.length ? (
+            <Card key={g.title} style={{ marginHorizontal: 16, marginBottom: 10, paddingVertical: 4 }}>
+              <Text style={{ color: colors.textDim, fontWeight: "900", fontSize: 13, paddingTop: 10 }}>{g.title}</Text>
+              {items.map((n, i) => (
+                <View key={n.key} style={[st.row, i === items.length - 1 && { borderBottomWidth: 0 }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: colors.text, fontWeight: "700" }}>{n.label}</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>{n.desc}</Text>
+                  </View>
+                  <Switch value={!!p?.[n.key]} onValueChange={(v) => set({ [n.key]: v } as Partial<Profile>)} accessibilityLabel={n.label}
+                    trackColor={{ true: colors.primaryDim, false: colors.cardAlt }} thumbColor={p?.[n.key] ? colors.primary : colors.textMuted} />
+                </View>
+              ))}
+            </Card>
+          ) : null;
+        })}
 
         <View style={{ padding: 16, gap: 10 }}>
           <Button title="Ver bandeja de notificaciones" variant="ghost" icon="mail-unread" onPress={() => router.push("/notifications")} />

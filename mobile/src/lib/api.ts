@@ -706,3 +706,13 @@ export async function markAllRead(userId: string) {
 }
 
 export type { Odds };
+
+export interface StoredNews { id: string; league_id: LeagueId; title: string; summary: string | null; image: string | null; url: string; published_at: string }
+/** Noticia guardada por el servidor cuando mandó el aviso. */
+export function useNewsItem(id?: string) {
+  return useQuery({
+    queryKey: ["news_item", id],
+    enabled: !!id,
+    queryFn: async () => unwrap<StoredNews | null>(await supabase.from("news_items").select("id, league_id, title, summary, image, url, published_at").eq("id", id!).maybeSingle()),
+  });
+}

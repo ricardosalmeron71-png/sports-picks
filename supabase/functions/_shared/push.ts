@@ -16,6 +16,11 @@ const CHANNEL: Record<string, string> = {
   group: "groups",
   chat: "groups",
   play: "live",
+  score: "live",
+  reminder: "results",
+  schedule: "results",
+  news: "news",
+  injury: "news",
 };
 
 export async function flushPushQueue(db: DB, maxBatches = 5): Promise<{ sent: number; failed: number; invalidTokens: number }> {
@@ -49,6 +54,7 @@ export async function flushPushQueue(db: DB, maxBatches = 5): Promise<{ sent: nu
         badge: badges.get(n.user_id) ?? undefined,
         channelId: CHANNEL[n.kind] ?? "default",
         priority: n.kind === "game_start" || n.kind === "lead_change" ? "high" : "default",
+        ...(typeof n.data?.image === "string" ? { richContent: { image: n.data.image } } : {}),
         _nid: n.id,
       }))
     );

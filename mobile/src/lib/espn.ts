@@ -14,7 +14,11 @@ export const hasInjuries = (l: LeagueId) => l === "nfl" || l === "nba" || l === 
 
 export interface NewsItem { id: string; title: string; summary: string; image: string | null; url: string; date: string; teams: string[] }
 
-export function parseNews(d: Any): NewsItem[] {
+// En el feed de MLB también vienen equipos de otras ligas con los mismos ids (1 = Orioles y República Dominicana)
+const LEAGUE_NUM: Partial<Record<LeagueId, string>> = { nfl: "28", nba: "46", mlb: "10" };
+
+export function parseNews(d: Any, league: LeagueId): NewsItem[] {
+  const own = (c: Any) => !LEAGUE_NUM[league] || String(c.uid ?? "").includes(`~l:${LEAGUE_NUM[league]}~`);
   return (d?.articles ?? []).flatMap((a: Any) => {
     const url = a.links?.mobile?.href ?? a.links?.web?.href;
     if (!a.headline || !/^https:\/\//.test(url ?? "")) return [];
@@ -25,13 +29,13 @@ export function parseNews(d: Any): NewsItem[] {
       image: a.images?.find((i: Any) => i.url)?.url ?? null,
       url,
       date: a.published ?? a.lastModified,
-      teams: (a.categories ?? []).filter((c: Any) => c.type === "team" && c.teamId).map((c: Any) => String(c.teamId)),
+      teams: (a.categories ?? []).filter((c: Any) => c.type === "team" && c.teamId && own(c)).map((c: Any) => String(c.teamId)),
     }];
   });
 }
 
 export const fetchNews = async (league: LeagueId, limit = 40) =>
-  parseNews(await get(`${SITE}/${ESPN_PATH[league]}/news?limit=${limit}&lang=es&region=mx`));
+  parseNews(await get(`${SITE}/${ESPN_PATH[league]}/news?limit=${limit}&lang=es&region=mx`), league);
 
 // ---------- lesiones ----------
 

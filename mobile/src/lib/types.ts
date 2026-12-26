@@ -192,6 +192,11 @@ export interface Profile {
   notify_favorites: boolean;
   notify_plays: boolean;
   notify_chat: boolean;
+  // Desde la migración 15 (antes de correrla no vienen)
+  notify_news?: boolean;
+  notify_injuries?: boolean;
+  notify_reminder?: boolean;
+  notify_scores?: boolean;
 }
 
 export interface Group {

@@ -16,6 +16,11 @@ const ICON: Record<string, { i: keyof typeof Ionicons.glyphMap; c: string }> = {
   group: { i: "people", c: colors.accent },
   chat: { i: "chatbubbles", c: colors.primary },
   play: { i: "american-football", c: colors.win },
+  news: { i: "newspaper", c: colors.primary },
+  injury: { i: "medkit", c: colors.loss },
+  reminder: { i: "alarm", c: colors.push },
+  schedule: { i: "calendar", c: colors.push },
+  score: { i: "stats-chart", c: colors.win },
   test: { i: "notifications", c: colors.primary },
 };
 
@@ -48,7 +53,7 @@ export default function Notifications() {
           </Card>
         );
       }}
-      ListEmptyComponent={isLoading ? <Loading /> : <Empty icon="notifications-off-outline" title="Sin notificaciones" subtitle="Haz picks y sigue equipos para recibir alertas en vivo." />}
+      ListEmptyComponent={isLoading ? <Loading /> : <Empty icon="notifications-off-outline" title="Sin notificaciones" subtitle="Sigue a tus equipos con la ⭐ y haz picks: aquí llegan sus noticias, lesiones y marcadores." />}
     />
   );
 }

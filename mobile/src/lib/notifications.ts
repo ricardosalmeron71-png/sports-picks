@@ -33,6 +33,10 @@ async function ensureChannels() {
     name: "Actividad de grupos",
     importance: Notifications.AndroidImportance.DEFAULT,
   });
+  await Notifications.setNotificationChannelAsync("news", {
+    name: "Noticias y lesiones",
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
 }
 
 export type PushResult = { ok: boolean; message: string };

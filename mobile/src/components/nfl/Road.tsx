@@ -2,6 +2,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { holdSwipe } from "@/components/SwipeTabs";
 import { HighlightsButton } from "@/components/Highlights";
 import { Gradient } from "@/components/ui";
 import { CLINCH_ES, type Conf, fmtProb, type NflGame, type TeamOdds, playoffPicture, ROUND_ES, type StandRow } from "@/lib/nfl";
@@ -97,7 +98,7 @@ export function NflRoad({ season, team, focus, onSelectTeam, onTeam }: {
             }}
           >
             <Text style={[st.section, { marginTop: 18 }]}>🛣️ El camino de cada equipo</Text>
-            <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingVertical: 8 }}>
+            <ScrollView ref={strip} horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingVertical: 8 }}>
               {[...rows].sort((a, b) => a.team.abbr.localeCompare(b.team.abbr)).map((r) => (
                 <Pressable
                   key={r.team.id}

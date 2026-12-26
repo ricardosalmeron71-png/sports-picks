@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { holdSwipe } from "@/components/SwipeTabs";
 import { EventCard } from "@/components/EventCard";
 import { MyPickCard } from "@/components/PickCards";
 import { Avatar, Empty, H1, LeaguePill, Loading, SectionTitle } from "@/components/ui";
@@ -96,7 +97,7 @@ export default function Home() {
               </View>
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+            <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               <LeaguePill id="all" label="Todo" active={!league} onPress={() => setLeague(null)} />
               {(leagues.data ?? []).map((l) => (
                 <LeaguePill key={l.id} id={l.id} label={l.short_name} logo={l.logo_url} active={league === l.id} onPress={() => setLeague(league === l.id ? null : l.id)} />
@@ -106,7 +107,7 @@ export default function Home() {
             {activePicks.length ? (
               <>
                 <SectionTitle title="Mis picks en juego" icon="flash" />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+                <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
                   {activePicks.map((p) => <MyPickCard key={p.id} pick={p} />)}
                 </ScrollView>
               </>
@@ -115,7 +116,7 @@ export default function Home() {
             {favs.data ? (
               <>
                 <SectionTitle title="Mis favoritos" icon="star" />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 12 }}>
+                <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 12 }}>
                   {favItems.map((f) => (
                     <Pressable key={f.id} onPress={() => router.push(f.kind === "team" ? `/team/${f.id}` : `/athlete/${f.id}`)} style={st.fav}>
                       <Avatar uri={f.image} name={f.name} size={52} />

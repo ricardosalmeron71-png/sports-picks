@@ -2,6 +2,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { SwipeTabs } from "@/components/SwipeTabs";
 import { InjuryBoard } from "@/components/Injuries";
 import { LeagueNews } from "@/components/News";
 import { Empty, Loading } from "@/components/ui";
@@ -51,15 +52,17 @@ export function NflHub() {
   return (
     <View style={{ flex: 1 }}>
       <TabBar tabs={TABS} value={tab} onChange={setTab} />
-      {tab === "games" ? <NflGames season={season} week={week} seasonType={seasonType} /> : null}
-      {tab === "road" ? <NflRoad season={season} team={team} focus={!!params.team} onSelectTeam={setTeam} onTeam={onTeam} /> : null}
-      {tab === "standings" ? <NflStandings season={season} onTeam={onTeam} /> : null}
-      {tab === "dashboard" ? <NflDashboard season={season} week={seasonType === 2 ? week : 18} regularDone={seasonType !== 2} onTeam={onTeam} /> : null}
-      {tab === "leaders" ? <NflLeaders season={season} /> : null}
-      {tab === "history" ? <NflHistory /> : null}
-      {tab === "injuries" ? <InjuryBoard league="nfl" /> : null}
-      {tab === "news" ? <LeagueNews league="nfl" /> : null}
-      {tab === "teams" ? <NflTeams /> : null}
+      <SwipeTabs index={TABS.findIndex((t) => t.key === tab)} count={TABS.length} onIndex={(i) => setTab(TABS[i].key)}>
+        {tab === "games" ? <NflGames season={season} week={week} seasonType={seasonType} /> : null}
+        {tab === "road" ? <NflRoad season={season} team={team} focus={!!params.team} onSelectTeam={setTeam} onTeam={onTeam} /> : null}
+        {tab === "standings" ? <NflStandings season={season} onTeam={onTeam} /> : null}
+        {tab === "dashboard" ? <NflDashboard season={season} week={seasonType === 2 ? week : 18} regularDone={seasonType !== 2} onTeam={onTeam} /> : null}
+        {tab === "leaders" ? <NflLeaders season={season} /> : null}
+        {tab === "history" ? <NflHistory /> : null}
+        {tab === "injuries" ? <InjuryBoard league="nfl" /> : null}
+        {tab === "news" ? <LeagueNews league="nfl" /> : null}
+        {tab === "teams" ? <NflTeams /> : null}
+      </SwipeTabs>
     </View>
   );
 }

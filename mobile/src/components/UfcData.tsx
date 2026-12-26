@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { holdSwipe } from "@/components/SwipeTabs";
 import { Avatar, Chip, Empty, KPI, Loading } from "@/components/ui";
 import { useUfcChampions, useUfcRankings, useUfcReigns } from "@/lib/api";
 import { colors } from "@/lib/theme";
@@ -153,7 +154,7 @@ export function UfcRankingsView() {
   if (q.isError || !q.data?.length) return <NotReady error={q.error} />;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={st.chips}>
+      <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={st.chips}>
         {lists.map((l) => <Chip key={l.list} label={l.label} active={l.list === list} onPress={() => setList(l.list)} />)}
       </ScrollView>
       <FlatList
@@ -292,7 +293,7 @@ export function UfcHistoryView() {
   if (q.isError || !q.data?.length) return <NotReady error={q.error} />;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={st.chips}>
+      <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={st.chips}>
         {divisions.map((d) => <Chip key={d.slug} label={divisionEs(d.name)} active={d.slug === sel} onPress={() => setDiv(d.slug)} />)}
       </ScrollView>
       <FlatList

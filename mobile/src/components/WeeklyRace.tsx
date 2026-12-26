@@ -1,6 +1,7 @@
 // Competencia semanal del grupo: tabla de la semana, campeones anteriores, rachas e insignias.
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { holdSwipe } from "@/components/SwipeTabs";
 import { Avatar, Card, SectionTitle } from "@/components/ui";
 import { useGradedPicks } from "@/lib/api";
 import { BADGES, champions, memberStats, pickWeek, weekTable } from "@/lib/groupStats";
@@ -46,7 +47,7 @@ export function WeeklyRace({ groupId, members }: { groupId: string; members: Lea
       {past.length ? (
         <>
           <SectionTitle title="Campeones de la semana" icon="trophy" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+          <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
             {past.slice(0, 20).map((c) => (
               <View key={c.week} style={st.champ}>
                 <Text style={st.muted}>{day(c.week)} – {day(c.week, 6)}</Text>

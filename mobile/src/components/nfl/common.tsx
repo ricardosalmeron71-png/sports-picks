@@ -1,8 +1,9 @@
 // Piezas compartidas de la sección NFL: segmentos, barras con logos, cabeceras y estados.
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { type ComponentRef, type ReactNode, useRef, useState } from "react";
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { holdSwipe } from "@/components/SwipeTabs";
 import { Empty, Loading } from "@/components/ui";
 import type { TeamStats } from "@/lib/nfl";
 import { colors, darkLogo } from "@/lib/theme";
@@ -19,7 +20,7 @@ export function Chips<T extends string | number>({ options, value, onChange }: {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const placed = useRef(false);
   return (
-    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, paddingVertical: 4 }}>
+    <ScrollView ref={ref} horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, paddingVertical: 4 }}>
       {options.map((o) => (
         <Pressable
           key={o.key}
@@ -117,18 +118,22 @@ export interface TabDef<T extends string> { key: T; label: string; icon: keyof t
 /** Barra de pestañas de una sección (NFL, NBA, MLB, F1). */
 export function TabBar<T extends string>({ tabs, value, onChange }: { tabs: TabDef<T>[]; value: T; onChange: (t: T) => void }) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
-  const placed = useRef(false);
+  const at = useRef<Record<string, number>>({});
+  const show = (key: T, animated: boolean) => {
+    if (at.current[key] !== undefined) ref.current?.scrollTo({ x: Math.max(0, at.current[key] - 120), animated });
+  };
+  useEffect(() => show(value, true), [value]); // al deslizar, la barra acompaña
   return (
-    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10, gap: 8 }}>
+    <ScrollView ref={ref} horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10, gap: 8 }}>
       {tabs.map((t) => (
         <Pressable
           key={t.key}
           onPress={() => onChange(t.key)}
-          onLayout={value === t.key ? (e) => {
-            if (placed.current) return;
-            placed.current = true;
-            ref.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 120), animated: false });
-          } : undefined}
+          onLayout={(e) => {
+            const first = at.current[t.key] === undefined;
+            at.current[t.key] = e.nativeEvent.layout.x;
+            if (first && value === t.key) show(t.key, false);
+          }}
           style={[st.tab, value === t.key && st.chipOn]}
         >
           <Ionicons name={t.icon} size={16} color={value === t.key ? colors.bg : colors.primary} />

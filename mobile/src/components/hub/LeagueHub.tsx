@@ -2,6 +2,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, View } from "react-native";
+import { SwipeTabs } from "@/components/SwipeTabs";
 import { EventCard } from "@/components/EventCard";
 import { InjuryBoard } from "@/components/Injuries";
 import { LeagueNews } from "@/components/News";
@@ -43,20 +44,22 @@ export function LeagueHub({ league }: { league: HubLeague }) {
   return (
     <View style={{ flex: 1 }}>
       <TabBar tabs={TABS} value={tab} onChange={setTab} />
-      {tab === "games" ? <LeagueGames league={league} /> : null}
-      {tab === "injuries" ? <InjuryBoard league={league} /> : null}
-      {tab === "news" ? <LeagueNews league={league} /> : null}
-      {needsSeason && now.isLoading ? <Loading /> : null}
-      {needsSeason && now.error ? <Empty icon="cloud-offline-outline" title="No se pudo conectar con ESPN" subtitle="Revisa tu conexión e inténtalo de nuevo." /> : null}
-      {needsSeason && now.data ? (
-        <>
-          {tab === "standings" ? <LeagueStandings league={league} season={now.data.season} onTeam={onTeam} /> : null}
-          {tab === "playoffs" ? <LeaguePlayoffs league={league} season={now.data.season} over={now.data.over} live={now.data.playoffs} onTeam={onTeam} /> : null}
-          {tab === "dashboard" ? <LeagueDashboard league={league} season={now.data.season} onTeam={onTeam} /> : null}
-          {tab === "leaders" ? <LeagueLeaders league={league} season={now.data.season} /> : null}
-          {tab === "teams" ? <LeagueTeams league={league} season={now.data.season} onTeam={onTeam} /> : null}
-        </>
-      ) : null}
+      <SwipeTabs index={TABS.findIndex((t) => t.key === tab)} count={TABS.length} onIndex={(i) => setTab(TABS[i].key)}>
+        {tab === "games" ? <LeagueGames league={league} /> : null}
+        {tab === "injuries" ? <InjuryBoard league={league} /> : null}
+        {tab === "news" ? <LeagueNews league={league} /> : null}
+        {needsSeason && now.isLoading ? <Loading /> : null}
+        {needsSeason && now.error ? <Empty icon="cloud-offline-outline" title="No se pudo conectar con ESPN" subtitle="Revisa tu conexión e inténtalo de nuevo." /> : null}
+        {needsSeason && now.data ? (
+          <>
+            {tab === "standings" ? <LeagueStandings league={league} season={now.data.season} onTeam={onTeam} /> : null}
+            {tab === "playoffs" ? <LeaguePlayoffs league={league} season={now.data.season} over={now.data.over} live={now.data.playoffs} onTeam={onTeam} /> : null}
+            {tab === "dashboard" ? <LeagueDashboard league={league} season={now.data.season} onTeam={onTeam} /> : null}
+            {tab === "leaders" ? <LeagueLeaders league={league} season={now.data.season} /> : null}
+            {tab === "teams" ? <LeagueTeams league={league} season={now.data.season} onTeam={onTeam} /> : null}
+          </>
+        ) : null}
+      </SwipeTabs>
     </View>
   );
 }

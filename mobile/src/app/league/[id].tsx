@@ -3,12 +3,14 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { holdSwipe, SwipeTabs } from "@/components/SwipeTabs";
 import { Bars } from "@/components/Charts";
 import { EventCard } from "@/components/EventCard";
 import { F1Hub } from "@/components/f1/F1Hub";
 import { LeagueHub } from "@/components/hub/LeagueHub";
 import { LeagueNews } from "@/components/News";
 import { NflIntro } from "@/components/nfl/intro/NflIntro";
+import { TabBar, type TabDef } from "@/components/nfl/common";
 import { NflHub } from "@/components/nfl/NflHub";
 import { UfcChampionsView, UfcHistoryView, UfcRankingsView } from "@/components/UfcData";
 import { Avatar, Card, Chip, Empty, Loading, SectionTitle, TeamLogo } from "@/components/ui";
@@ -33,12 +35,12 @@ export default function LeagueScreen() {
   const upcoming = useEvents({ leagues: [id], from: new Date(now - 6 * 3600_000).toISOString(), to: new Date(now + 60 * 86400_000).toISOString(), status: ["scheduled", "live", "delayed"] });
   const results = useEvents({ leagues: [id], from: new Date(now - 30 * 86400_000).toISOString(), to: new Date(now).toISOString(), status: ["final"] });
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: "upcoming", label: kind === "combat" ? "Carteleras" : kind === "racing" ? "Calendario" : "Próximos" },
-    { key: "results", label: "Resultados" },
-    { key: "standings", label: kind === "racing" ? "Campeonato" : "Clasificación" },
-    { key: "roster", label: kind === "team" ? "Equipos" : kind === "combat" ? "Peleadores" : "Pilotos" },
-    ...(hasNews(id) ? [{ key: "news" as const, label: "Noticias" }] : []),
+  const tabs: TabDef<Tab>[] = [
+    { key: "upcoming", label: kind === "combat" ? "Carteleras" : kind === "racing" ? "Calendario" : "Próximos", icon: "calendar" },
+    { key: "results", label: "Resultados", icon: "flag" },
+    { key: "standings", label: kind === "racing" ? "Campeonato" : "Clasificación", icon: "podium" },
+    { key: "roster", label: kind === "team" ? "Equipos" : kind === "combat" ? "Peleadores" : "Pilotos", icon: "people" },
+    ...(hasNews(id) ? [{ key: "news" as const, label: "Noticias", icon: "newspaper" as const }] : []),
   ];
 
   if (id === "nfl") {
@@ -63,20 +65,20 @@ export default function LeagueScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: league?.short_name ?? "" }} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
-        {tabs.map((t) => <Chip key={t.key} label={t.label} active={tab === t.key} onPress={() => setTab(t.key)} />)}
-      </ScrollView>
-      {tab === "upcoming" ? (
-        <FlatList data={upcoming.data ?? []} keyExtractor={(e) => e.id} renderItem={({ item }) => <EventCard event={item} />}
-          ListEmptyComponent={upcoming.isLoading ? <Loading /> : <Empty title="Sin eventos programados" />} contentContainerStyle={{ paddingBottom: 40 }} />
-      ) : null}
-      {tab === "results" ? (
-        <FlatList data={[...(results.data ?? [])].reverse()} keyExtractor={(e) => e.id} renderItem={({ item }) => <EventCard event={item} />}
-          ListEmptyComponent={results.isLoading ? <Loading /> : <Empty title="Sin resultados recientes" />} contentContainerStyle={{ paddingBottom: 40 }} />
-      ) : null}
-      {tab === "standings" ? <Standings id={id} kind={kind} /> : null}
-      {tab === "news" ? <LeagueNews league={id} /> : null}
-      {tab === "roster" ? (kind === "team" ? <TeamsGrid id={id} /> : <AthletesGrid id={id} />) : null}
+      <TabBar tabs={tabs} value={tab} onChange={setTab} />
+      <SwipeTabs index={tabs.findIndex((t) => t.key === tab)} count={tabs.length} onIndex={(i) => setTab(tabs[i].key)}>
+        {tab === "upcoming" ? (
+          <FlatList data={upcoming.data ?? []} keyExtractor={(e) => e.id} renderItem={({ item }) => <EventCard event={item} />}
+            ListEmptyComponent={upcoming.isLoading ? <Loading /> : <Empty title="Sin eventos programados" />} contentContainerStyle={{ paddingBottom: 40 }} />
+        ) : null}
+        {tab === "results" ? (
+          <FlatList data={[...(results.data ?? [])].reverse()} keyExtractor={(e) => e.id} renderItem={({ item }) => <EventCard event={item} />}
+            ListEmptyComponent={results.isLoading ? <Loading /> : <Empty title="Sin resultados recientes" />} contentContainerStyle={{ paddingBottom: 40 }} />
+        ) : null}
+        {tab === "standings" ? <Standings id={id} kind={kind} /> : null}
+        {tab === "news" ? <LeagueNews league={id} /> : null}
+        {tab === "roster" ? (kind === "team" ? <TeamsGrid id={id} /> : <AthletesGrid id={id} />) : null}
+      </SwipeTabs>
     </View>
   );
 }
@@ -188,51 +190,53 @@ function AthletesGrid({ id }: { id: LeagueId }) {
           ))}
         </View>
       ) : null}
-      {view === "rankings" ? <UfcRankingsView /> : view === "champions" ? <UfcChampionsView /> : view === "history" ? <UfcHistoryView /> : (
-        <>
-          <View style={st.searchBox}>
-            <Ionicons name="search" size={16} color={colors.textMuted} />
-            <TextInput
-              value={q}
-              onChangeText={setQ}
-              placeholder={id === "f1" ? "Buscar piloto…" : "Buscar peleador…"}
-              placeholderTextColor={colors.textMuted}
-              style={st.searchInput}
-              autoCorrect={false}
-              autoCapitalize="none"
-              returnKeyType="search"
-            />
-            {q ? (
-              <Pressable onPress={() => setQ("")} hitSlop={10}>
-                <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-              </Pressable>
-            ) : null}
-          </View>
-          {classes.length && !searching ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, paddingBottom: 10 }}>
-              <Chip label="Todas" active={!wc} onPress={() => setWc(null)} />
-              {classes.map((c) => <Chip key={c} label={c} active={wc === c} onPress={() => setWc(c)} />)}
-            </ScrollView>
-          ) : null}
-          {isLoading || (searching && search.isLoading) ? <Loading /> : (
-            <FlatList
-              data={list}
-              numColumns={3}
-              keyExtractor={(a) => a.id}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 40 }}
-              renderItem={({ item }) => (
-                <Pressable onPress={() => router.push(`/athlete/${item.id}`)} style={st.tile}>
-                  <Avatar uri={item.headshot_url} name={item.display_name} size={64} />
-                  <Text style={{ color: colors.text, fontWeight: "800", fontSize: 12, textAlign: "center" }} numberOfLines={2}>{item.display_name}</Text>
-                  <Text style={{ color: colors.textMuted, fontSize: 11 }} numberOfLines={1}>{item.record_summary ?? item.weight_class ?? ""}</Text>
+      <SwipeTabs index={isUfc ? views.findIndex((v) => v.key === view) : 0} count={isUfc ? views.length : 1} onIndex={(i) => setView(views[i].key)}>
+        {view === "rankings" ? <UfcRankingsView /> : view === "champions" ? <UfcChampionsView /> : view === "history" ? <UfcHistoryView /> : (
+          <>
+            <View style={st.searchBox}>
+              <Ionicons name="search" size={16} color={colors.textMuted} />
+              <TextInput
+                value={q}
+                onChangeText={setQ}
+                placeholder={id === "f1" ? "Buscar piloto…" : "Buscar peleador…"}
+                placeholderTextColor={colors.textMuted}
+                style={st.searchInput}
+                autoCorrect={false}
+                autoCapitalize="none"
+                returnKeyType="search"
+              />
+              {q ? (
+                <Pressable onPress={() => setQ("")} hitSlop={10}>
+                  <Ionicons name="close-circle" size={18} color={colors.textMuted} />
                 </Pressable>
-              )}
-              ListEmptyComponent={<Empty icon="search" title={searching ? `Sin resultados para "${q.trim()}"` : "Sin atletas todavía"} />}
-            />
-          )}
-        </>
-      )}
+              ) : null}
+            </View>
+            {classes.length && !searching ? (
+              <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, paddingBottom: 10 }}>
+                <Chip label="Todas" active={!wc} onPress={() => setWc(null)} />
+                {classes.map((c) => <Chip key={c} label={c} active={wc === c} onPress={() => setWc(c)} />)}
+              </ScrollView>
+            ) : null}
+            {isLoading || (searching && search.isLoading) ? <Loading /> : (
+              <FlatList
+                data={list}
+                numColumns={3}
+                keyExtractor={(a) => a.id}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 40 }}
+                renderItem={({ item }) => (
+                  <Pressable onPress={() => router.push(`/athlete/${item.id}`)} style={st.tile}>
+                    <Avatar uri={item.headshot_url} name={item.display_name} size={64} />
+                    <Text style={{ color: colors.text, fontWeight: "800", fontSize: 12, textAlign: "center" }} numberOfLines={2}>{item.display_name}</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }} numberOfLines={1}>{item.record_summary ?? item.weight_class ?? ""}</Text>
+                  </Pressable>
+                )}
+                ListEmptyComponent={<Empty icon="search" title={searching ? `Sin resultados para "${q.trim()}"` : "Sin atletas todavía"} />}
+              />
+            )}
+          </>
+        )}
+      </SwipeTabs>
     </View>
   );
 }

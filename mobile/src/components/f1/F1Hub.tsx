@@ -2,6 +2,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { View } from "react-native";
+import { SwipeTabs } from "@/components/SwipeTabs";
 import { LeagueGames } from "@/components/hub/LeagueHub";
 import { LeagueNews } from "@/components/News";
 import { TabBar, type TabDef } from "@/components/nfl/common";
@@ -25,12 +26,14 @@ export function F1Hub({ drivers }: { drivers: ReactNode }) {
   return (
     <View style={{ flex: 1 }}>
       <TabBar tabs={TABS} value={tab} onChange={setTab} />
-      {tab === "races" ? <LeagueGames league="f1" labels={["Calendario", "Resultados"]} /> : null}
-      {tab === "champ" ? <F1Championship /> : null}
-      {tab === "duels" ? <F1Duels /> : null}
-      {tab === "circuits" ? <F1Circuits /> : null}
-      {tab === "news" ? <LeagueNews league="f1" /> : null}
-      {tab === "drivers" ? drivers : null}
+      <SwipeTabs index={TABS.findIndex((t) => t.key === tab)} count={TABS.length} onIndex={(i) => setTab(TABS[i].key)}>
+        {tab === "races" ? <LeagueGames league="f1" labels={["Calendario", "Resultados"]} /> : null}
+        {tab === "champ" ? <F1Championship /> : null}
+        {tab === "duels" ? <F1Duels /> : null}
+        {tab === "circuits" ? <F1Circuits /> : null}
+        {tab === "news" ? <LeagueNews league="f1" /> : null}
+        {tab === "drivers" ? drivers : null}
+      </SwipeTabs>
     </View>
   );
 }

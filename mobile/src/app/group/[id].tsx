@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Bars, TrendChart } from "@/components/Charts";
 import { PickRow } from "@/components/PickCards";
+import { SwipeTabs } from "@/components/SwipeTabs";
 import { WeeklyRace } from "@/components/WeeklyRace";
 import { InviteCard } from "@/components/InviteCard";
 import { Avatar, Button, Card, Chip, Empty, Gradient, KPI, Loading, SectionTitle } from "@/components/ui";
@@ -17,6 +18,7 @@ import { colors, leagueEmoji, series } from "@/lib/theme";
 import { fmtPts, fmtTime, timeAgo } from "@/lib/time";
 
 type Tab = "table" | "picks" | "chat";
+const TABS: Tab[] = ["table", "picks", "chat"];
 
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,9 +62,11 @@ export default function GroupScreen() {
         <Chip label="🎯 Picks" active={tab === "picks"} onPress={() => setTab("picks")} />
         <Chip label="💬 Chat" active={tab === "chat"} onPress={() => setTab("chat")} />
       </View>
-      {tab === "table" ? <Table groupId={g.id} units={g.scoring?.mode === "units"} /> : null}
-      {tab === "picks" ? <Picks groupId={g.id} /> : null}
-      {tab === "chat" ? <Chat groupId={g.id} /> : null}
+      <SwipeTabs index={TABS.indexOf(tab)} count={TABS.length} onIndex={(i) => setTab(TABS[i])}>
+        {tab === "table" ? <Table groupId={g.id} units={g.scoring?.mode === "units"} /> : null}
+        {tab === "picks" ? <Picks groupId={g.id} /> : null}
+        {tab === "chat" ? <Chat groupId={g.id} /> : null}
+      </SwipeTabs>
     </View>
   );
 }

@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { holdSwipe } from "@/components/SwipeTabs";
 import { competitorImage, competitorName } from "@/components/EventCard";
 import { Avatar, Button, Card, Chip, Dim, Empty, H1, LeaguePill, LiveBadge, Loading, TeamLogo } from "@/components/ui";
 import { useBestMoneylines, useEvents, useLeagues, useMyGroups, useMyLocks, useMyPicks, useSavePicks } from "@/lib/api";
@@ -188,7 +189,7 @@ export default function PicksScreen() {
           </Card>
         ) : (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+            <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               {PICK_LEAGUES.map((id) => {
                 const l = leagues.data?.find((x) => x.id === id);
                 return <LeaguePill key={id} id={id} label={l?.short_name ?? id.toUpperCase()} logo={l?.logo_url} active={league === id} onPress={() => setLeague(id)} />;
@@ -199,7 +200,7 @@ export default function PicksScreen() {
               <Dim style={{ padding: 16 }}>Ninguno de tus grupos incluye esta liga. Cambia la configuración del grupo o elige otra liga.</Dim>
             ) : (
               <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 10 }}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: "center" }}>
+                <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: "center" }}>
                   <Text style={{ color: colors.textDim, fontWeight: "800", fontSize: 12 }}>GRUPO</Text>
                   {eligible.map((g) => <Chip key={g.id} label={g.name} active={g.id === groupId} onPress={() => setGroupId(g.id)} />)}
                 </ScrollView>
@@ -207,7 +208,7 @@ export default function PicksScreen() {
                 {/* Selector de semana / día / cartelera */}
                 {mode === "week" ? (
                   weeks.length ? (
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                    <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                       {weeks.map((w) => <Chip key={w.key} label={`${w.label} · ${fmtDate(w.first).slice(4)}`} active={w.key === activeWeek?.key} onPress={() => { setWeekKey(w.key); setDrafts({}); }} />)}
                     </ScrollView>
                   ) : null
@@ -223,7 +224,7 @@ export default function PicksScreen() {
                   </View>
                 ) : null}
                 {mode === "event" ? (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                  <ScrollView horizontal onTouchStart={holdSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                     {cards.map((e) => (
                       <Pressable key={e.id} onPress={() => { setEventId(e.id); setDrafts({}); }} style={[st.card, e.id === activeCard?.id && { borderColor: colors.primary, backgroundColor: colors.cardAlt }]}>
                         <Text style={{ color: colors.text, fontWeight: "800", maxWidth: 190 }} numberOfLines={1}>{e.name}</Text>

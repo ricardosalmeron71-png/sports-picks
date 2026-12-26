@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { type LayoutChangeEvent, Text, View } from "react-native";
 import { BarChart, LineChart, PieChart, RadarChart } from "react-native-gifted-charts";
+import { holdSwipe } from "@/components/SwipeTabs";
 import { colors, series } from "@/lib/theme";
 
 const axis = {
@@ -55,10 +56,11 @@ export function TrendChart({ seriesData, height = 180, labels, showDots = true, 
     startOpacity: 0.35,
     endOpacity: 0,
   }));
+  const fits = 16 + (n - 1) * spacing <= w - 64; // si cabe completa, no se desplaza y deja cambiar de pestaña deslizando
   const all = seriesData.flatMap((s) => s.values);
   const min = Math.min(0, ...all);
   return (
-    <View onLayout={onLayout}>
+    <View onLayout={onLayout} onTouchStart={fits ? undefined : holdSwipe}>
       {w > 0 && all.length ? (
         <LineChart
           dataSet={dataSet}
@@ -67,6 +69,7 @@ export function TrendChart({ seriesData, height = 180, labels, showDots = true, 
           spacing={spacing}
           initialSpacing={8}
           endSpacing={8}
+          disableScroll={fits}
           curved
           hideDataPoints={!showDots}
           dataPointsRadius={3}
@@ -97,8 +100,10 @@ export function Bars({ data, height = 170, color = colors.primary }: {
   const n = Math.max(1, data.length);
   const usable = w - 80;
   const barWidth = Math.max(8, Math.min(28, usable / n - 8));
+  const spacing = Math.max(4, (usable - barWidth * n) / n);
+  const fits = 6 + n * (barWidth + spacing) <= w - 64;
   return (
-    <View onLayout={onLayout}>
+    <View onLayout={onLayout} onTouchStart={fits ? undefined : holdSwipe}>
       <BarChart
         data={data.map((d) => ({
           value: d.value,
@@ -110,7 +115,8 @@ export function Bars({ data, height = 170, color = colors.primary }: {
         width={w - 64}
         barWidth={barWidth}
         initialSpacing={6}
-        spacing={Math.max(4, (usable - barWidth * n) / n)}
+        spacing={spacing}
+        disableScroll={fits}
         roundedTop
         isAnimated
         noOfSections={4}

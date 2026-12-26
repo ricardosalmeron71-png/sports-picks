@@ -1,6 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { SwipeTabs } from "@/components/SwipeTabs";
 import { colors } from "@/lib/theme";
+
+const ORDER = ["index", "sports", "picks", "groups", "compare", "profile"];
 
 const icon = (name: keyof typeof Ionicons.glyphMap) => ({ color, size }: { color: unknown; size: number }) =>
   <Ionicons name={name} color={color as string} size={size} />;
@@ -8,8 +11,16 @@ const icon = (name: keyof typeof Ionicons.glyphMap) => ({ color, size }: { color
 export default function TabsLayout() {
   return (
     <Tabs
+      screenLayout={({ children, route, navigation }) => (
+        <SwipeTabs index={ORDER.indexOf(route.name)} count={ORDER.length} slide={false} style={{ backgroundColor: colors.bg }}
+          onIndex={(i) => navigation.navigate(ORDER[i] as never)}>
+          {children}
+        </SwipeTabs>
+      )}
       screenOptions={{
         headerShown: false,
+        animation: "shift",
+        sceneStyle: { backgroundColor: colors.bg },
         tabBarStyle: { backgroundColor: colors.bgElevated, borderTopColor: colors.border },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,

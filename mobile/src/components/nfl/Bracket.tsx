@@ -1,5 +1,6 @@
 // Cuadro de playoffs: columnas Comodines → Divisional → Conferencia → Super Bowl.
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { WideScroll } from "@/components/SwipeTabs";
 import { confOf, logoFor, type NflGame, ROUND_ES, type StandRow } from "@/lib/nfl";
 import { colors } from "@/lib/theme";
 import { Logo, nflStyles } from "./common";
@@ -55,7 +56,7 @@ function Side({ s }: { s: BracketSide }) {
 
 export function Bracket({ rounds, titles = ROUND_ES }: { rounds: BracketGame[][]; titles?: string[] }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ paddingHorizontal: 12, gap: 10, paddingBottom: 10 }}>
+    <WideScroll showsHorizontalScrollIndicator contentContainerStyle={{ paddingHorizontal: 12, gap: 10, paddingBottom: 10 }}>
       {rounds.map((games, i) => (
         <View key={i} style={{ width: 132, justifyContent: "space-around", gap: 8 }}>
           <Text style={[st.round, i === 3 && { color: colors.gold }]}>{titles[i + 1].toUpperCase()}</Text>
@@ -71,7 +72,7 @@ export function Bracket({ rounds, titles = ROUND_ES }: { rounds: BracketGame[][]
           </View>
         </View>
       ))}
-    </ScrollView>
+    </WideScroll>
   );
 }
 

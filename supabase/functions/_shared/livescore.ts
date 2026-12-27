@@ -95,9 +95,11 @@ export function shouldSend(card: LiveCard, lastKey: string | null, sentAt: strin
   return age >= KEEP_ALIVE ? key : null;
 }
 
-/** Actualiza el marcador en los teléfonos que siguen cada partido. */
+/** Actualiza el marcador en los teléfonos que siguen cada partido (solos, por sus equipos favoritos, o a mano). */
 export async function pushLiveScores(db: DB): Promise<{ sent: number; failed: number }> {
-  const { data: follows, error } = await db.from("live_follows").select("token, event_id, last_key, sent_at, created_at");
+  const { error: e0 } = await db.rpc("auto_live_follows");
+  if (e0) throw new Error(e0.message);
+  const { data: follows, error } = await db.from("live_follows").select("token, event_id, muted, last_key, sent_at");
   if (error) throw new Error(error.message);
   if (!follows?.length) return { sent: 0, failed: 0 };
   const { data: events, error: e2 } = await db.from("events").select(
@@ -116,6 +118,7 @@ export async function pushLiveScores(db: DB): Promise<{ sent: number; failed: nu
       stale.push(f);
       continue;
     }
+    if (f.muted) continue;
     const card = liveCard(ev, now);
     const key = card && shouldSend(card, f.last_key, f.sent_at, now);
     if (card && key) out.push({ f, key, card });

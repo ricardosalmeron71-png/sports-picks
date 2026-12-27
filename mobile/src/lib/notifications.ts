@@ -5,6 +5,7 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { Platform } from "react-native";
+import { requireOptionalNativeModule } from "expo";
 import { supabase } from "./supabase";
 
 if (Platform.OS !== "web") Notifications.setNotificationHandler({
@@ -60,6 +61,8 @@ export async function registerForPush(userId: string): Promise<PushResult> {
       { onConflict: "token" },
     );
     if (error) return { ok: false, message: `No se pudo guardar el token: ${error.message}` };
+    // Este APK sabe poner el marcador en la barra de arriba (aparte: si la columna aún no existe, no estorba)
+    if (Platform.OS === "android" && requireOptionalNativeModule("LiveScore")) await supabase.from("push_tokens").update({ live_score: true }).eq("token", token);
     return { ok: true, message: "¡Notificaciones activadas en este dispositivo!" };
   } catch (e) {
     const msg = (e as Error).message ?? String(e);

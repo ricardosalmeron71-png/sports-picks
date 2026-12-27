@@ -8,6 +8,7 @@ import { Avatar, Button, Card, Chip, H1, KPI, SectionTitle } from "@/components/
 import { useMyPushTokens, useMyStats, useProfile, useUpdateProfile } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { showAlert } from "@/lib/dialog";
+import { liveScore } from "@/lib/liveScore";
 import { getNativePushGranted, registerForPush, unregisterPush } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
 import { colors, leagueColor } from "@/lib/theme";
@@ -26,6 +27,7 @@ const NOTIFS: { title: string; items: { key: NotifKey; label: string; desc: stri
     { key: "notify_favorites", label: "Juegos de mis favoritos", desc: "Apagado: solo te aviso de los juegos donde tienes pick" },
   ] },
   { title: "🔴 En vivo", items: [
+    { key: "notify_live_bar", label: "Marcador en la barra de arriba", desc: "Sale solo cuando juegan tus equipos de NFL, NBA o MLB, y se quita al terminar" },
     { key: "notify_game_start", label: "Inicio de juego", desc: "Cuando empieza un juego de tus favoritos o con pick" },
     { key: "notify_plays", label: "Jugadas de la NFL", desc: "Touchdowns, goles de campo, safeties, intercepciones y fumbles" },
     { key: "notify_scores", label: "Carreras y cuartos", desc: "Cada carrera en MLB y el marcador al terminar cada cuarto en NBA" },
@@ -145,7 +147,7 @@ export default function ProfileTab() {
           ) : null}
         </Card>
         {NOTIFS.map((g) => {
-          const items = g.items.filter((n) => p?.[n.key] !== undefined); // los nuevos aparecen cuando la base ya los tiene
+          const items = g.items.filter((n) => p?.[n.key] !== undefined && (n.key !== "notify_live_bar" || !!liveScore)); // los nuevos aparecen cuando la base ya los tiene
           return items.length ? (
             <Card key={g.title} style={{ marginHorizontal: 16, marginBottom: 10, paddingVertical: 4 }}>
               <Text style={{ color: colors.textDim, fontWeight: "900", fontSize: 13, paddingTop: 10 }}>{g.title}</Text>

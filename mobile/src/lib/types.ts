@@ -193,6 +193,7 @@ export interface Profile {
   notify_plays: boolean;
   notify_chat: boolean;
   // Desde la migración 15 (antes de correrla no vienen)
+  notify_live_bar?: boolean; // migración 16
   notify_news?: boolean;
   notify_injuries?: boolean;
   notify_reminder?: boolean;

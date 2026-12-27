@@ -1,4 +1,4 @@
-// "Seguir en vivo": pone el marcador del partido en la barra de arriba del teléfono (Android).
+// Marcador del partido en la barra de arriba del teléfono (Android). Con tus equipos sale solo; aquí se pone o se quita en cada juego.
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/lib/auth";
@@ -9,7 +9,7 @@ import type { Competition, SportEvent } from "@/lib/types";
 
 export function LiveFollow({ event, comp }: { event: SportEvent; comp: Competition }) {
   const { userId } = useAuth();
-  const { following, loading, toggle } = useLiveFollow(event, comp, userId);
+  const { following, auto, loading, toggle } = useLiveFollow(event, comp, userId);
   const live = comp.status === "live";
   const support = liveScore?.support();
   const busy = loading || toggle.isPending;
@@ -24,10 +24,10 @@ export function LiveFollow({ event, comp }: { event: SportEvent; comp: Competiti
       >
         <Ionicons name={following ? "radio" : "radio-outline"} size={22} color={following ? colors.live : colors.primary} />
         <View style={{ flex: 1 }}>
-          <Text style={st.title}>{following ? "Siguiendo en vivo" : "Seguir en vivo"}</Text>
+          <Text style={st.title}>{following ? "Marcador en vivo activado" : "Seguir en vivo"}</Text>
           <Text style={st.sub}>
             {following
-              ? live ? "El marcador está en la barra de arriba. Toca para quitarlo." : "El marcador saldrá arriba cuando empiece. Toca para quitarlo."
+              ? live ? "El marcador está en la barra de arriba. Toca para quitarlo." : `El marcador saldrá solo arriba cuando empiece${auto ? ", porque sigues a uno de estos equipos" : ""}. Toca para quitarlo.`
               : "Pon el marcador en la barra de arriba del teléfono, sin abrir la app."}
           </Text>
         </View>

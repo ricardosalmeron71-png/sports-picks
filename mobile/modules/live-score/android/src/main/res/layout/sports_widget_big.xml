@@ -1,0 +1,19 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/big_root" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+  <TextView android:id="@+id/big_detail" android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="11sp" android:textColor="#FF9AA4BF" android:maxLines="2" android:ellipsize="end" android:textStyle="bold" />
+  <TextView android:id="@+id/big_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15sp" android:textStyle="bold" android:textColor="#FFF4F6FB" android:maxLines="3" android:ellipsize="end" android:layout_marginTop="4dp" />
+  <LinearLayout android:id="@+id/big_a" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginTop="4dp">
+    <ImageView android:id="@+id/big_logo_a" android:layout_width="28dp" android:layout_height="28dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/big_name_a" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="7dp"
+      android:textSize="16sp" android:textStyle="bold" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/big_score_a" android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="22sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginEnd="4dp" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/big_b" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginTop="4dp">
+    <ImageView android:id="@+id/big_logo_b" android:layout_width="28dp" android:layout_height="28dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/big_name_b" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="7dp"
+      android:textSize="16sp" android:textStyle="bold" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/big_score_b" android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="22sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginEnd="4dp" />
+  </LinearLayout>
+</LinearLayout>

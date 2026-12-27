@@ -38,6 +38,14 @@ class LiveScoreModule : Module() {
       }
     }
 
+    /** Dirección personal de los datos del widget; vacía al cerrar sesión. */
+    Function("setWidgetUrl") { url: String -> SportsWidget.setUrl(context, url) }
+
+    Function("widgetCount") { SportsWidget.ids(context).size }
+
+    /** Le pide a la pantalla de inicio que agregue el widget. false si el teléfono no deja hacerlo desde la app. */
+    Function("pinWidget") { SportsWidget.pin(context) }
+
     Function("openSettings") {
       val app = { action: String ->
         Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

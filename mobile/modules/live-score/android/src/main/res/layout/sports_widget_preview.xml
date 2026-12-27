@@ -1,0 +1,48 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/preview_root" android:layout_width="match_parent" android:layout_height="match_parent"
+  android:orientation="vertical" android:background="@drawable/sports_widget_bg"
+  android:paddingStart="14dp" android:paddingEnd="10dp" android:paddingTop="6dp" android:paddingBottom="8dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:gravity="center_vertical" android:orientation="horizontal">
+    <TextView android:id="@+id/preview_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+      android:textSize="13sp" android:textStyle="bold" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:text="🏆 Mis equipos" />
+    <TextView android:id="@+id/preview_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="10sp" android:textColor="#FF6B7591" android:maxLines="1" android:ellipsize="end" />
+    <ImageView android:id="@+id/preview_refresh" android:layout_width="30dp" android:layout_height="30dp" android:padding="6dp"
+      android:src="@drawable/ic_widget_refresh" android:contentDescription="Actualizar" />
+  </LinearLayout>
+  <LinearLayout  android:layout_width="match_parent" android:layout_height="32dp"
+  android:gravity="center_vertical" android:orientation="horizontal">
+  <ImageView android:src="@drawable/ic_live_football" android:layout_width="22dp" android:layout_height="22dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="14sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:text="DAL" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="17sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:text="24" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="12sp" android:textColor="#FF6B7591" android:maxLines="1" android:ellipsize="end" android:text="-" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="17sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:text="17" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="14sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:text="PHI" android:layout_marginStart="5dp" />
+  <ImageView android:src="@drawable/ic_live_football" android:layout_width="22dp" android:layout_height="22dp" android:scaleType="fitCenter" android:importantForAccessibility="no" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
+    android:layout_marginStart="8dp" android:layout_marginEnd="4dp" android:textSize="11sp" android:textColor="#FFEF4444" android:maxLines="1" android:ellipsize="end" android:text="● 4º cuarto · 8:40" />
+</LinearLayout>
+<LinearLayout  android:layout_width="match_parent" android:layout_height="32dp"
+  android:gravity="center_vertical" android:orientation="horizontal">
+  <ImageView android:src="@drawable/ic_live_football" android:layout_width="22dp" android:layout_height="22dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="14sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:text="NE" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="17sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="12sp" android:textColor="#FF6B7591" android:maxLines="1" android:ellipsize="end" android:text="@" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="17sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:textSize="14sp" android:textColor="#FFF4F6FB" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:text="BUF" android:layout_marginStart="5dp" />
+  <ImageView android:src="@drawable/ic_live_football" android:layout_width="22dp" android:layout_height="22dp" android:scaleType="fitCenter" android:importantForAccessibility="no" android:layout_marginStart="5dp" />
+  <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
+    android:layout_marginStart="8dp" android:layout_marginEnd="4dp" android:textSize="11sp" android:textColor="#FF22D3EE" android:maxLines="1" android:ellipsize="end" android:text="Hoy 11:00 am" />
+</LinearLayout>
+
+</LinearLayout>

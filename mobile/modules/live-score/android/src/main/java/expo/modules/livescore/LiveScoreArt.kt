@@ -60,7 +60,7 @@ object LiveScoreArt {
     return bitmap
   }
 
-  private fun load(context: Context, url: String): Bitmap? = try {
+  internal fun load(context: Context, url: String): Bitmap? = try {
     val dir = File(context.cacheDir, "live-score").apply { mkdirs() }
     val file = File(dir, Integer.toHexString(url.hashCode()) + ".png")
     if (!file.exists() || file.length() == 0L) {

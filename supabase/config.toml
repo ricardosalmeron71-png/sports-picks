@@ -44,3 +44,5 @@ verify_jwt = true
 verify_jwt = false
 [functions.sync-ufc-rankings]
 verify_jwt = false
+[functions.widget]
+verify_jwt = false

@@ -16,6 +16,7 @@ import { colors } from "@/lib/theme";
 import { setUtcOffset } from "@/lib/time";
 import { useAutoUpdate } from "@/lib/updates";
 import { refreshWebPush } from "@/lib/webpush";
+import { syncAndroidWidget } from "@/lib/widget";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 2, refetchOnWindowFocus: true } },
@@ -52,6 +53,7 @@ function Gate() {
     if (!userId) return;
     if (Platform.OS === "web") refreshWebPush(userId).catch(() => {});
     else registerForPush(userId).then((r) => !r.ok && console.log("push:", r.message)).catch((e) => console.warn("push", e));
+    syncAndroidWidget().catch(() => {});
   }, [userId]);
 
   useEffect(() => {
@@ -85,6 +87,7 @@ function Gate() {
       <Stack.Screen name="group/bracket" options={{ title: "Quiniela de playoffs" }} />
       <Stack.Screen name="group/new" options={{ title: "Nuevo grupo", presentation: "modal" }} />
       <Stack.Screen name="group/join" options={{ title: "Unirme a un grupo", presentation: "modal" }} />
+      <Stack.Screen name="widget" options={{ title: "Widget" }} />
       <Stack.Screen name="notifications" options={{ title: "Notificaciones" }} />
       <Stack.Screen name="news/[id]" options={{ title: "Noticia" }} />
       <Stack.Screen name="search" options={{ title: "Buscar", presentation: "modal" }} />

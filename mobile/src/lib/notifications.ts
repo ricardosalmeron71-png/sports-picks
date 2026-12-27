@@ -70,6 +70,13 @@ export async function registerForPush(userId: string): Promise<PushResult> {
   }
 }
 
+/** Token de este teléfono, sin pedir permiso. */
+export async function getPushToken(): Promise<string | null> {
+  const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? Constants?.easConfig?.projectId;
+  if (Platform.OS === "web" || !projectId || !(await getNativePushGranted())) return null;
+  return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+}
+
 export async function getNativePushGranted(): Promise<boolean> {
   if (Platform.OS === "web") return false;
   return (await Notifications.getPermissionsAsync()).status === "granted";

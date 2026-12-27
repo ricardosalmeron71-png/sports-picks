@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Intro } from "@/components/Intro";
 import { useProfile } from "@/lib/api";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { useLiveScoreSync } from "@/lib/liveScore";
 import { registerForPush, useNotificationRouting } from "@/lib/notifications";
 import { useGlobalLiveSync, useNotificationsRealtime } from "@/lib/realtime";
 import { isConfigured } from "@/lib/supabase";
@@ -44,6 +45,7 @@ function Gate() {
   useGlobalLiveSync(!!session);
   useNotificationsRealtime(userId);
   useNotificationRouting();
+  useLiveScoreSync(userId);
   const update = useAutoUpdate();
 
   useEffect(() => {

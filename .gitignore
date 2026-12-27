@@ -21,3 +21,7 @@ android/
 # Llaves privadas de Firebase / Google (NUNCA subir al repositorio)
 *-firebase-adminsdk-*.json
 *service-account*.json
+
+# Los módulos nativos propios sí se guardan
+!mobile/modules/*/android/
+mobile/modules/*/android/build/

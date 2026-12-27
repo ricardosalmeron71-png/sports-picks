@@ -4,6 +4,7 @@
 import { adminClient, isAuthorizedCron, json, loadLeagues, track } from "../_shared/db.ts";
 import { espnDate, fetchFightCenter, fetchScoreboard, type NEvent } from "../_shared/espn.ts";
 import { ingestEvents } from "../_shared/ingest.ts";
+import { pushLiveScores } from "../_shared/livescore.ts";
 import { syncNflPlays } from "../_shared/plays.ts";
 import { flushPushQueue } from "../_shared/push.ts";
 
@@ -48,6 +49,9 @@ Deno.serve(async (req) => {
     })
   ));
 
-  const push = await flushPushQueue(db).catch((e) => ({ error: String(e) }));
-  return json({ ok: true, results, push });
+  const [push, live] = await Promise.all([
+    flushPushQueue(db).catch((e) => ({ error: String(e) })),
+    pushLiveScores(db).catch((e) => ({ error: String(e) })), // marcador en la barra de arriba (Android)
+  ]);
+  return json({ ok: true, results, push, live });
 });

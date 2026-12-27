@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Pastilla en la barra de estado (Android 16 o más nuevo) -->
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
+  <application>
+    <!-- Con prioridad normal (0) recibe los mensajes antes que el servicio de expo-notifications (-1) -->
+    <service
+      android:name=".LiveScoreMessagingService"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+
+    <receiver
+      android:name=".LiveScoreReceiver"
+      android:exported="false" />
+  </application>
+</manifest>

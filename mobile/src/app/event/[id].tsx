@@ -7,6 +7,7 @@ import { Donut, TrendChart } from "@/components/Charts";
 import { competitorImage, competitorName, mainCompetition } from "@/components/EventCard";
 import { FightStats } from "@/components/FightStats";
 import { HighlightsButton } from "@/components/Highlights";
+import { LiveFollow } from "@/components/LiveFollow";
 import { PlaysFeed } from "@/components/PlaysFeed";
 import { Avatar, Button, Card, Chip, Dim, Empty, FormDots, LiveBadge, Loading, SectionTitle, StatusPill, TeamLogo } from "@/components/ui";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { confirmAsync, showAlert } from "@/lib/dialog";
+import { canFollowLive } from "@/lib/liveScore";
 import { bookName, fmtLine, fmtOdds, noVig, pct } from "@/lib/odds";
 import { colors, hex, leagueColor, leagueEmoji, series } from "@/lib/theme";
 import { countdown, fmtDateLong, fmtTime, offsetLabel, statusEs } from "@/lib/time";
@@ -40,6 +42,7 @@ export default function EventScreen() {
     <ScrollView ref={scrollRef} style={{ backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 60 }}>
       <Stack.Screen options={{ title: event.leagues?.short_name ?? "" }} />
       <Hero event={event} comp={comp} />
+      {comp && canFollowLive(event, comp) ? <LiveFollow event={event} comp={comp} /> : null}
       {comp?.status === "final" ? (
         <View style={{ marginHorizontal: 16, marginTop: 12 }}>
           <HighlightsButton label="Ver highlights en YouTube" query={eventHighlightQuery(event, comp)} />

@@ -1,0 +1,35 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.livescore'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.livescore"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  implementation "androidx.core:core-ktx:1.17.0"
+  implementation 'com.google.firebase:firebase-messaging:25.0.1'
+  // Las demás notificaciones las sigue mostrando expo-notifications (ver LiveScoreMessagingService)
+  def notifications = findProject(':expo-notifications')
+  if (notifications != null) {
+    implementation notifications
+  } else {
+    implementation "host.exp.exponent:expo.modules.notifications:${expoNotificationsVersion()}"
+  }
+}
+
+def expoNotificationsVersion() {
+  def pkg = providers.exec {
+    workingDir(rootDir)
+    commandLine("node", "--print", "require('expo-notifications/package.json').version")
+  }.standardOutput.asText.get()
+  return pkg.trim()
+}

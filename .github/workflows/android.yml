@@ -5,6 +5,11 @@ name: Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      solo_link:
+        description: Solo mostrar el link directo del último APK, sin compilar
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -28,5 +33,11 @@ jobs:
       - run: npm ci
       - name: Vincular proyecto de Expo (crea el proyecto la primera vez)
         run: eas init --non-interactive --force
+      - name: Link directo del último APK
+        if: inputs.solo_link
+        run: |
+          eas build:list --platform android --limit 3 --json --non-interactive > /tmp/builds.json
+          jq -r '.[] | "BUILD \(.id) \(.status) \(.completedAt) \(.artifacts.applicationArchiveUrl // .artifacts.buildUrl // "sin APK todavía") \(.error.message // "")"' /tmp/builds.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Compilar APK
+        if: ${{ !inputs.solo_link }}
         run: eas build --platform android --profile preview --non-interactive --no-wait
